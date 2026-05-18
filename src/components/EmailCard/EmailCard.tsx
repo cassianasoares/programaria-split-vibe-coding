@@ -55,9 +55,10 @@ export default function EmailCard({ email }: EmailCardProps) {
 interface EmailStatsBadgeProps {
   total: number;
   unread: number;
+  provider?: string;
 }
 
-export function EmailStatsBadge({ total, unread }: EmailStatsBadgeProps) {
+export function EmailStatsBadge({ total, unread, provider }: EmailStatsBadgeProps) {
   return (
     <div className="email-stats-badge" id="email-stats-badge">
       <div className="email-stats-badge__icon">
@@ -65,7 +66,9 @@ export function EmailStatsBadge({ total, unread }: EmailStatsBadgeProps) {
       </div>
       <div className="email-stats-badge__info">
         <span className="email-stats-badge__total">{total}</span>
-        <span className="email-stats-badge__label">emails na semana</span>
+        <span className="email-stats-badge__label">
+          {provider ? `emails na semana • ${provider}` : 'emails na semana'}
+        </span>
       </div>
       {unread > 0 && (
         <span className="email-stats-badge__unread">{unread} não lidos hoje</span>

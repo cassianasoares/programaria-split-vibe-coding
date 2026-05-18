@@ -12,17 +12,18 @@ export default function Home() {
         <p className="page-description">Aqui está o seu resumo para hoje.</p>
       </header>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem', marginBottom: '3rem' }}>
-        <section>
-          <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Treino em Destaque</h2>
-          <WorkoutCard workout={todayWorkout} variant="highlight" />
-        </section>
+      <section style={{ marginBottom: '2.5rem' }}>
+        <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Treino em Destaque</h2>
+        <WorkoutCard workout={todayWorkout} variant="default" />
+      </section>
 
-        <section>
-          <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Resumo da Semana</h2>
-          <EmailStatsBadge total={totalWeeklyEmails} unread={unreadToday} />
-        </section>
-      </div>
+      <section style={{ marginBottom: '3rem' }}>
+        <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Resumo da Semana</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem' }}>
+          <EmailStatsBadge total={totalWeeklyEmails} unread={unreadToday} provider="Google" />
+          <EmailStatsBadge total={Math.floor(totalWeeklyEmails * 0.4)} unread={Math.floor(unreadToday * 0.5)} provider="Outlook" />
+        </div>
+      </section>
 
       <section>
         <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Emails de Hoje</h2>

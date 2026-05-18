@@ -50,8 +50,6 @@ body {
   flex: 1;
   margin-left: 260px; /* Sidebar width */
   padding: 2rem;
-  max-width: 1200px;
-  margin-right: auto;
 }
 
 .page-header {

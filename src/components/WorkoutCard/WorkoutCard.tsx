@@ -1,4 +1,5 @@
-import { Clock, Flame, Dumbbell, Zap, Wind, Heart } from 'lucide-react';
+import { useState } from 'react';
+import { Clock, Flame, Dumbbell, Zap, Wind, Heart, ChevronDown, ChevronUp } from 'lucide-react';
 import type { Workout } from '../../data/mockData';
 import './WorkoutCard.css';
 
@@ -15,6 +16,7 @@ const typeConfig = {
 };
 
 export default function WorkoutCard({ workout, variant = 'default' }: WorkoutCardProps) {
+  const [showExercises, setShowExercises] = useState(false);
   const config = typeConfig[workout.type];
   const Icon = config.icon;
 
@@ -63,20 +65,40 @@ export default function WorkoutCard({ workout, variant = 'default' }: WorkoutCar
 
       {variant === 'highlight' && (
         <div className="workout-card__exercises">
-          <h4 className="workout-card__exercises-title">Exercícios</h4>
-          <ul className="workout-card__exercises-list">
-            {workout.exercises.map((ex, i) => (
-              <li key={i} className="workout-card__exercise-item">
-                <span className="workout-card__exercise-index">{String(i + 1).padStart(2, '0')}</span>
-                <span className="workout-card__exercise-name">{ex.name}</span>
-                <span className="workout-card__exercise-detail">
-                  {ex.sets && ex.reps
-                    ? `${ex.sets}×${ex.reps}${ex.weight ? ` • ${ex.weight}` : ''}`
-                    : ex.duration}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <button 
+            className="workout-card__exercises-toggle"
+            onClick={() => setShowExercises(!showExercises)}
+            style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              justifyContent: 'space-between', 
+              width: '100%', 
+              background: 'none', 
+              border: 'none', 
+              color: 'var(--text-secondary)', 
+              cursor: 'pointer',
+              padding: '0.5rem 0'
+            }}
+          >
+            <h4 className="workout-card__exercises-title" style={{ margin: 0 }}>Exercícios</h4>
+            {showExercises ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+          </button>
+          
+          {showExercises && (
+            <ul className="workout-card__exercises-list" style={{ marginTop: '1rem' }}>
+              {workout.exercises.map((ex, i) => (
+                <li key={i} className="workout-card__exercise-item">
+                  <span className="workout-card__exercise-index">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="workout-card__exercise-name">{ex.name}</span>
+                  <span className="workout-card__exercise-detail">
+                    {ex.sets && ex.reps
+                      ? `${ex.sets}×${ex.reps}${ex.weight ? ` • ${ex.weight}` : ''}`
+                      : ex.duration}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
