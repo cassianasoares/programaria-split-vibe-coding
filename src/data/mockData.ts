@@ -58,6 +58,15 @@ export interface WeeklyEmailStats {
   count: number;
 }
 
+export interface Appointment {
+  id: string;
+  title: string;
+  date: string;
+  time: string;
+  duration: string;
+  type: 'meeting' | 'personal' | 'health';
+}
+
 // ─── User Profile ───────────────────────────────────────────────
 export const userProfile: UserProfile = {
   name: 'Kacia S.',
@@ -266,3 +275,39 @@ export const weeklyEmailStats: WeeklyEmailStats[] = [
 ];
 
 export const totalWeeklyEmails = weeklyEmailStats.reduce((sum, d) => sum + d.count, 0);
+
+// ─── Appointments ───────────────────────────────────────────────
+export const upcomingAppointments: Appointment[] = [
+  {
+    id: 'a-1',
+    title: 'Daily Sync - Equipe',
+    date: '2026-05-18', // Today
+    time: '10:00',
+    duration: '30 min',
+    type: 'meeting',
+  },
+  {
+    id: 'a-2',
+    title: 'Almoço com Carlos',
+    date: '2026-05-18', // Today
+    time: '12:30',
+    duration: '1h 30m',
+    type: 'personal',
+  },
+  {
+    id: 'a-3',
+    title: 'Planning Q3',
+    date: '2026-05-19', // Tomorrow
+    time: '10:00',
+    duration: '2h',
+    type: 'meeting',
+  },
+  {
+    id: 'a-4',
+    title: 'Nutricionista',
+    date: '2026-05-20',
+    time: '16:00',
+    duration: '1h',
+    type: 'health',
+  },
+];
