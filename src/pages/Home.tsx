@@ -48,31 +48,13 @@ export default function Home() {
       </header>
 
       <div className="home-grid">
-        <div className="home-left-col">
+        {/* Coluna 1: Treino, Resumo, Tarefas */}
+        <div className="scrollable-col">
           <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Treino em Destaque</h2>
             <WorkoutCard workout={workout} variant="default" />
           </section>
 
-          <section style={{ marginBottom: '3rem' }}>
-            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Resumo da Semana</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
-              <EmailStatsBadge total={totalWeeklyEmails} unread={unreadToday} provider="Google" />
-              <EmailStatsBadge total={Math.floor(totalWeeklyEmails * 0.4)} unread={Math.floor(unreadToday * 0.5)} provider="Outlook" />
-            </div>
-          </section>
-
-          <section>
-            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Emails de Hoje</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              {todayEmails.map(email => (
-                <EmailCard key={email.id} email={email} />
-              ))}
-            </div>
-          </section>
-        </div>
-
-        <div className="home-right-col">
           <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Minhas Tarefas</h2>
             <TodoList 
@@ -84,7 +66,32 @@ export default function Home() {
             />
           </section>
 
-          <section>
+        </div>
+
+        {/* Coluna 2: Emails de Hoje */}
+        <div className="scrollable-col">
+
+          <section style={{ marginBottom: '2.5rem' }}>
+            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Resumo da Semana</h2>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
+              <EmailStatsBadge total={totalWeeklyEmails} unread={unreadToday} provider="Google" />
+              <EmailStatsBadge total={Math.floor(totalWeeklyEmails * 0.4)} unread={Math.floor(unreadToday * 0.5)} provider="Outlook" />
+            </div>
+          </section>
+
+          <section style={{ marginBottom: '2.5rem' }}>
+            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Emails de Hoje</h2>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              {todayEmails.map(email => (
+                <EmailCard key={email.id} email={email} />
+              ))}
+            </div>
+          </section>
+        </div>
+
+        {/* Coluna 3: Agenda & Calendário */}
+        <div className="scrollable-col">
+          <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Agenda & Calendário</h2>
             <Schedule appointments={upcomingAppointments} />
           </section>
