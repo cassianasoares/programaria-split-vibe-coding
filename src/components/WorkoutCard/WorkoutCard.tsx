@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Clock, Flame, Dumbbell, Zap, Wind, Heart, ChevronDown, ChevronUp } from 'lucide-react';
+import { Clock, Flame, Dumbbell, Zap, Wind, Heart, ChevronDown, ChevronUp, Trash2, Edit3 } from 'lucide-react';
 import type { Workout } from '../../data/mockData';
 import './WorkoutCard.css';
 
 interface WorkoutCardProps {
   workout: Workout;
   variant?: 'highlight' | 'default';
+  onDelete?: (id: string) => void;
+  onEdit?: (workout: Workout) => void;
 }
 
 const typeConfig = {
@@ -15,18 +17,27 @@ const typeConfig = {
   flexibility: { icon: Wind, label: 'Flexibilidade', color: '#55efc4' },
 };
 
-export default function WorkoutCard({ workout, variant = 'default' }: WorkoutCardProps) {
+export default function WorkoutCard({ workout, variant = 'default', onDelete, onEdit }: WorkoutCardProps) {
   const [showExercises, setShowExercises] = useState(false);
   const exercises = workout.exercises ?? [];
   const config = typeConfig[workout.type];
   const Icon = config.icon;
+  const isToday = (() => {
+    if (!workout.date) return false;
+    const parsed = new Date(workout.date);
+    if (Number.isNaN(parsed.getTime())) return false;
+    const now = new Date();
+    return parsed.getFullYear() === now.getFullYear()
+      && parsed.getMonth() === now.getMonth()
+      && parsed.getDate() === now.getDate();
+  })();
 
   return (
     <article
       className={`workout-card workout-card--${variant} ${workout.completed ? 'workout-card--completed' : ''}`}
       id={`workout-${workout.id}`}
     >
-      {variant === 'highlight' && (
+      {variant === 'highlight' && isToday && (
         <div className="workout-card__badge">
           <Zap size={14} />
           Treino do Dia
@@ -38,33 +49,61 @@ export default function WorkoutCard({ workout, variant = 'default' }: WorkoutCar
           <Icon size={variant === 'highlight' ? 22 : 18} />
           <span>{config.label}</span>
         </div>
-        {workout.completed && (
-          <span className="workout-card__status">✓ Concluído</span>
-        )}
-        {!workout.completed && variant === 'highlight' && (
-          <span className="workout-card__status workout-card__status--pending">Pendente</span>
-        )}
+        <div className="workout-card__actions">
+          {onEdit && (
+            <button
+              type="button"
+              className="workout-card__icon-btn"
+              title="Editar treino"
+              onClick={() => onEdit(workout)}
+            >
+              <Edit3 size={16} />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              className="workout-card__icon-btn"
+              title="Remover treino"
+              onClick={() => onDelete(workout.id)}
+            >
+              <Trash2 size={16} />
+            </button>
+          )}
+        </div>
       </div>
+      {workout.completed && (
+        <span className="workout-card__status">✓ Concluído</span>
+      )}
+      {!workout.completed && variant === 'highlight' && (
+        <span className="workout-card__status workout-card__status--pending">Pendente</span>
+      )}
 
       <h3 className="workout-card__title">{workout.title}</h3>
       <p className="workout-card__description">{workout.description}</p>
 
       <div className="workout-card__meta">
-        <div className="workout-card__meta-item">
-          <Clock size={15} />
-          <span>{workout.duration}</span>
-        </div>
-        <div className="workout-card__meta-item">
-          <Flame size={15} />
-          <span>{workout.calories} kcal</span>
-        </div>
-        <div className="workout-card__meta-item">
-          <Dumbbell size={15} />
-          <span>{exercises.length} exercícios</span>
-        </div>
+        {workout.duration && (
+          <div className="workout-card__meta-item">
+            <Clock size={15} />
+            <span>{workout.duration}</span>
+          </div>
+        )}
+        {workout.calories !== undefined && workout.calories !== null && (
+          <div className="workout-card__meta-item">
+            <Flame size={15} />
+            <span>{workout.calories} kcal</span>
+          </div>
+        )}
+        {exercises.length > 0 && (
+          <div className="workout-card__meta-item">
+            <Dumbbell size={15} />
+            <span>{exercises.length} exercícios</span>
+          </div>
+        )}
       </div>
 
-      {variant === 'highlight' && (
+      {variant === 'highlight' && exercises.length > 0 && (
         <div className="workout-card__exercises">
           <button 
             className="workout-card__exercises-toggle"

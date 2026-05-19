@@ -17,10 +17,11 @@ export interface GoogleCacheData {
 
 const CACHE_KEY = 'googleDashboardCache';
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
-const SCOPES = 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email openid';
+const SCOPES = 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email openid https://www.googleapis.com/auth/spreadsheets';
 const DISCOVERY_DOCS = [
   'https://www.googleapis.com/discovery/v1/apis/gmail/v1/rest',
   'https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest',
+  'https://www.googleapis.com/discovery/v1/apis/sheets/v4/rest',
 ];
 
 let tokenClient: any = null;
@@ -344,4 +345,177 @@ export async function signInWithGoogle() {
   });
 
   return result;
+}
+
+// Ensure an access token is available (tries silent then consent)
+export async function ensureAccessToken() {
+  if (accessToken) return;
+  if (!initialized) await initGoogleClient();
+  try {
+    await requestGoogleToken('');
+  } catch (err) {
+    await requestGoogleToken('consent');
+  }
+}
+
+// Sheet workouts cache
+const SHEETS_CACHE_KEY = 'sheetWorkoutsCache';
+
+export const loadSheetWorkoutsCache = () => {
+  try {
+    const raw = window.sessionStorage.getItem(SHEETS_CACHE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (err) {
+    return null;
+  }
+};
+
+export const saveSheetWorkoutsCache = (data: any) => {
+  try {
+    window.sessionStorage.setItem(SHEETS_CACHE_KEY, JSON.stringify(data));
+  } catch (err) {
+    // ignore
+  }
+};
+
+// Fetch workouts from a Google Sheet dynamically by reading header row
+const normalizeWorkoutType = (value: string) => {
+  const type = String(value || '').trim().toLowerCase();
+  if (/run|corrida|cardio|cardio|aerobico|aeróbico/.test(type)) return 'run';
+  if (/hiit|funcional|intervalado|interval/.test(type)) return 'hiit';
+  if (/flex|mobilidade|alongamento|yoga/.test(type)) return 'flexibility';
+  return 'strength';
+};
+
+const normalizeBoolean = (value: string) => {
+  return /^(true|yes|sim|1)$/i.test(String(value || '').trim());
+};
+
+const parseCalories = (value: string) => {
+  const cleaned = String(value || '').replace(/[^0-9]/g, '');
+  return cleaned ? Number(cleaned) : undefined;
+};
+
+const getDayOfWeekFromDate = (dateString: string) => {
+  const date = new Date(dateString);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('pt-BR', { weekday: 'long' });
+};
+
+const parseExercises = (raw: string) => {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed.map((item: any) => ({ name: String(item?.name || item || '').trim() })).filter((item: any) => item.name);
+  } catch {
+    // fallback to delimited text
+  }
+  return String(raw)
+    .split(/\r?\n|;/)
+    .map(part => part.trim())
+    .filter(Boolean)
+    .map(name => ({ name }));
+};
+
+const normalizeSheetValue = (obj: any, keys: string[]) => {
+  for (const key of keys) {
+    if (obj[key] !== undefined && obj[key] !== null && String(obj[key]).trim() !== '') {
+      return String(obj[key]).trim();
+    }
+  }
+  return '';
+};
+
+export async function fetchWorkoutsFromSheet(spreadsheetId: string, range = 'A1:Z1000') {
+  await ensureAccessToken();
+  const resp = await window.gapi.client.sheets.spreadsheets.values.get({
+    spreadsheetId,
+    range,
+  });
+  const values = resp.result.values || [];
+  if (values.length === 0) return [];
+
+  const headers: string[] = values[0].map((h: string) => String(h || '').trim().toLowerCase());
+  const rows = values.slice(1);
+
+  const workouts = rows.map((r: any[], rowIndex: number) => {
+    const obj: any = {};
+    for (let i = 0; i < headers.length; i++) {
+      obj[headers[i]] = r[i] ?? '';
+    }
+
+    const id = normalizeSheetValue(obj, ['id', 'workout id', 'treino id', 'codigo', 'code']) || `sheet-${rowIndex + 2}`;
+    const title = normalizeSheetValue(obj, ['title', 'titulo', 'name', 'nome', 'treino', 'workout']) || 'Treino';
+    const description = normalizeSheetValue(obj, ['description', 'descrição', 'descricao', 'desc', 'notes', 'observacao', 'observation']) || '';
+    const duration = normalizeSheetValue(obj, ['duration', 'duração', 'duracao', 'tempo']) || '';
+    const calories = parseCalories(normalizeSheetValue(obj, ['calories', 'calorias', 'kcal', 'cal']));
+    const type = normalizeWorkoutType(normalizeSheetValue(obj, ['type', 'tipo', 'categoria', 'category']));
+    const completed = normalizeBoolean(normalizeSheetValue(obj, ['completed', 'concluido', 'concluído', 'done', 'feito']));
+    const date = normalizeSheetValue(obj, ['date', 'data', 'day']);
+    const dayOfWeek = normalizeSheetValue(obj, ['dayofweek', 'dia', 'weekday']) || getDayOfWeekFromDate(date);
+    const exercises = parseExercises(normalizeSheetValue(obj, ['exercises', 'exercicios', 'exercício', 'exercicio', 'workouts', 'movimentos']));
+
+    return {
+      id,
+      title,
+      description,
+      duration,
+      calories,
+      type,
+      exercises,
+      completed,
+      date,
+      dayOfWeek,
+    };
+  });
+
+  saveSheetWorkoutsCache({ spreadsheetId, workouts, cachedAt: new Date().toISOString() });
+  return workouts;
+}
+
+export async function appendWorkoutToSheet(spreadsheetId: string, sheetName: string, rowValues: any[]) {
+  await ensureAccessToken();
+  const resp = await window.gapi.client.sheets.spreadsheets.values.append({
+    spreadsheetId,
+    range: `${sheetName}!A:Z`,
+    valueInputOption: 'RAW',
+    resource: { values: [rowValues] },
+  });
+  return resp.result;
+}
+
+export async function overwriteSheetRange(spreadsheetId: string, range: string, valuesMatrix: any[][]) {
+  await ensureAccessToken();
+  const resp = await window.gapi.client.sheets.spreadsheets.values.update({
+    spreadsheetId,
+    range,
+    valueInputOption: 'RAW',
+    resource: { values: valuesMatrix },
+  });
+  return resp.result;
+}
+
+export async function deleteWorkoutInSheet(spreadsheetId: string, idColumnName: string, idValue: string, headerRange = 'A1:Z1', dataRange = 'A2:Z1000') {
+  // read headers + data
+  await ensureAccessToken();
+  const headerResp = await window.gapi.client.sheets.spreadsheets.values.get({ spreadsheetId, range: headerRange });
+  const headers = headerResp.result.values?.[0]?.map((h: string) => String(h).trim().toLowerCase()) || [];
+  const dataResp = await window.gapi.client.sheets.spreadsheets.values.get({ spreadsheetId, range: dataRange });
+  const rows = dataResp.result.values || [];
+  const colIndex = headers.indexOf(idColumnName.toLowerCase());
+  if (colIndex === -1) throw new Error('ID column not found in sheet headers');
+
+  const filtered = rows.filter((r: any[]) => String(r[colIndex] || '') !== String(idValue));
+
+  // write back filtered rows starting at A2
+  await overwriteSheetRange(spreadsheetId, dataRange, filtered);
+
+  // update cache
+  const cached = loadSheetWorkoutsCache();
+  if (cached && cached.workouts) {
+    const updated = cached.workouts.filter((w: any) => String(w.id) !== String(idValue));
+    saveSheetWorkoutsCache({ ...cached, workouts: updated, cachedAt: new Date().toISOString() });
+  }
+  return true;
 }
