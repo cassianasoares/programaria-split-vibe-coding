@@ -222,7 +222,7 @@ export default function Home() {
           <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Treino em Destaque</h2>
             {workout && workout.exercises && workout.exercises.length > 0 && (
-              <WorkoutCard workout={workout} variant="default" />
+              <WorkoutCard workout={workout} variant="highlight" />
             )}
           </section>
 

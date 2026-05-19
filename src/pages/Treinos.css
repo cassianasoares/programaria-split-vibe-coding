@@ -7,15 +7,16 @@
 }
 
 .treinos-input {
-  flex: 1 1 420px;
-  min-width: 220px;
-  padding: 0.95rem 1rem;
+  flex: 1 1 500px;
+  min-width: 280px;
+  padding: 1rem 1.25rem;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   background: var(--surface-elevated);
   color: var(--text-primary);
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  font-size: 1rem;
 }
 
 .treinos-input:focus {
@@ -179,7 +180,6 @@
   .treinos-modal__grid {
     grid-template-columns: 1fr;
   }
-}
   .treinos-controls {
     flex-direction: column;
     align-items: stretch;
