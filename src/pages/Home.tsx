@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { todayWorkout, type Email, type Appointment } from '../data/mockData';
-import { initGoogleClient, signInWithGoogle, loadGoogleApiCache, clearGoogleApiCache, fetchGoogleCalendarEventsForRange, type GoogleProfile } from '../services/googleApi';
+import { weeklyWorkouts, type Workout, type Email, type Appointment } from '../data/mockData';
+import { initGoogleClient, signInWithGoogle, loadGoogleApiCache, fetchGoogleCalendarEventsForRange, type GoogleProfile } from '../services/googleApi';
 import WorkoutCard from '../components/WorkoutCard';
 import EmailCard, { EmailStatsBadge } from '../components/EmailCard';
 import Schedule from '../components/Schedule';
@@ -14,18 +14,30 @@ export default function Home() {
   const [googleEmails, setGoogleEmails] = useState<Email[] | null>(null);
   const [googleAppointments, setGoogleAppointments] = useState<Appointment[] | null>(null);
 
-  const [workout, setWorkout] = useState(todayWorkout);
-  const [todos, setTodos] = useState<Todo[]>([
-    { id: 't-1', text: 'Revisar PR #342', completed: false },
-    { id: 't-workout', text: `Treino: ${workout.title}`, completed: workout.completed, isWorkout: true },
-    { id: 't-2', text: 'Responder emails da diretoria', completed: true },
-  ]);
+  const [workout, setWorkout] = useState<Workout | null>(() => {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      return weeklyWorkouts.find(w => w.date === today) ?? null;
+    } catch (err) {
+      return null;
+    }
+  });
+
+  const [todos, setTodos] = useState<Todo[]>(() => {
+    try {
+      const raw = window.sessionStorage.getItem('dashboardTodos');
+      if (raw) return JSON.parse(raw) as Todo[];
+    } catch (err) {
+      // ignore parse errors
+    }
+    return [];
+  });
 
   const handleToggleTodo = (id: string) => {
     setTodos(prev => prev.map(t => {
       if (t.id === id) {
         const newCompleted = !t.completed;
-        if (t.isWorkout) {
+        if (t.isWorkout && workout) {
           setWorkout({ ...workout, completed: newCompleted });
         }
         return { ...t, completed: newCompleted };
@@ -99,14 +111,28 @@ export default function Home() {
     setTodos(prev => prev.filter(t => t.id !== id));
   };
 
-  const handleLogout = () => {
-    setGoogleSignedIn(false);
-    setGoogleUser(null);
-    setGoogleEmails(null);
-    setGoogleAppointments(null);
-    setGoogleError(null);
-    clearGoogleApiCache();
-  };
+  // persist todos to sessionStorage
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem('dashboardTodos', JSON.stringify(todos));
+    } catch (err) {
+      // ignore storage errors
+    }
+  }, [todos]);
+
+  // ensure workout todo exists when there's a workout for today
+  useEffect(() => {
+    if (!workout) return;
+    const workoutTodoId = `t-workout-${workout.id}`;
+    setTodos(prev => {
+      const has = prev.some(t => t.id === workoutTodoId || t.isWorkout);
+      if (has) return prev;
+      const todo: Todo = { id: workoutTodoId, text: `Treino: ${workout.title}`, completed: workout.completed, isWorkout: true };
+      return [todo, ...prev];
+    });
+  }, [workout]);
+
+  
 
   const handleMonthChange = async (year: number, month: number) => {
     try {
@@ -190,26 +216,14 @@ export default function Home() {
           <h1 className="page-title">Bom dia, {googleUser?.name ?? 'Kacia'}! 👋</h1>
           <p className="page-description">Seu dashboard está conectado ao Google.</p>
         </div>
-        <button
-          onClick={handleLogout}
-          style={{
-            border: '1px solid var(--border)',
-            borderRadius: '999px',
-            padding: '0.75rem 1rem',
-            background: 'transparent',
-            color: 'var(--text-primary)',
-            cursor: 'pointer',
-            fontWeight: 700,
-          }}
-        >
-          Sair
-        </button>
       </header>
       <div className="home-grid">
         <div className="scrollable-col">
           <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Treino em Destaque</h2>
-            <WorkoutCard workout={workout} variant="default" />
+            {workout && workout.exercises && workout.exercises.length > 0 && (
+              <WorkoutCard workout={workout} variant="default" />
+            )}
           </section>
 
           <section style={{ marginBottom: '2.5rem' }}>
