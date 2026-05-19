@@ -10,13 +10,14 @@ interface WorkoutCardProps {
 
 const typeConfig = {
   strength: { icon: Dumbbell, label: 'Força', color: '#6c5ce7' },
-  cardio: { icon: Heart, label: 'Cardio', color: '#00cec9' },
-  hiit: { icon: Zap, label: 'HIIT', color: '#ff6b35' },
+  run: { icon: Heart, label: 'Corrida', color: '#00cec9' },
+  hiit: { icon: Zap, label: 'Funcional', color: '#ff6b35' },
   flexibility: { icon: Wind, label: 'Flexibilidade', color: '#55efc4' },
 };
 
 export default function WorkoutCard({ workout, variant = 'default' }: WorkoutCardProps) {
   const [showExercises, setShowExercises] = useState(false);
+  const exercises = workout.exercises ?? [];
   const config = typeConfig[workout.type];
   const Icon = config.icon;
 
@@ -59,7 +60,7 @@ export default function WorkoutCard({ workout, variant = 'default' }: WorkoutCar
         </div>
         <div className="workout-card__meta-item">
           <Dumbbell size={15} />
-          <span>{workout.exercises.length} exercícios</span>
+          <span>{exercises.length} exercícios</span>
         </div>
       </div>
 
@@ -86,7 +87,7 @@ export default function WorkoutCard({ workout, variant = 'default' }: WorkoutCar
           
           {showExercises && (
             <ul className="workout-card__exercises-list" style={{ marginTop: '1rem' }}>
-              {workout.exercises.map((ex, i) => (
+              {exercises.map((ex, i) => (
                 <li key={i} className="workout-card__exercise-item">
                   <span className="workout-card__exercise-index">{String(i + 1).padStart(2, '0')}</span>
                   <span className="workout-card__exercise-name">{ex.name}</span>

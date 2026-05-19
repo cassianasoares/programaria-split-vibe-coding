@@ -1,6 +1,27 @@
+import { useEffect, useState } from 'react';
 import { userProfile } from '../data/mockData';
 
+interface GoogleProfile {
+  name: string;
+  email: string;
+  picture: string;
+}
+
 export default function Perfil() {
+  const [googleUser, setGoogleUser] = useState<GoogleProfile | null>(null);
+
+  useEffect(() => {
+    const storedUser = window.localStorage.getItem('googleUser');
+    if (storedUser) {
+      setGoogleUser(JSON.parse(storedUser));
+    }
+  }, []);
+
+  const currentName = googleUser?.name ?? userProfile.name;
+  const currentEmail = googleUser?.email ?? userProfile.email;
+  const currentPicture = googleUser?.picture;
+  const currentRole = googleUser ? 'Usuário Google' : userProfile.role;
+
   return (
     <div className="page-perfil">
       <header className="page-header">
@@ -10,13 +31,17 @@ export default function Perfil() {
 
       <div style={{ background: 'var(--surface-elevated)', padding: '2rem', borderRadius: 'var(--radius-xl)', border: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', gap: '2rem', alignItems: 'center', marginBottom: '2rem' }}>
-          <div style={{ width: '100px', height: '100px', borderRadius: '50%', background: 'linear-gradient(135deg, var(--accent), var(--accent-secondary))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.5rem', fontWeight: 'bold' }}>
-            {userProfile.name.charAt(0)}
+          <div style={{ width: '100px', height: '100px', borderRadius: '50%', background: currentPicture ? 'transparent' : 'linear-gradient(135deg, var(--accent), var(--accent-secondary))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '2.5rem', fontWeight: 'bold', overflow: 'hidden' }}>
+            {currentPicture ? (
+              <img src={currentPicture} alt={currentName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            ) : (
+              currentName.charAt(0)
+            )}
           </div>
           <div>
-            <h2 style={{ fontSize: '1.8rem', margin: 0 }}>{userProfile.name}</h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', margin: '0.25rem 0' }}>{userProfile.role}</p>
-            <p style={{ color: 'var(--text-secondary)' }}>📍 {userProfile.location}</p>
+            <h2 style={{ fontSize: '1.8rem', margin: 0 }}>{currentName}</h2>
+            <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', margin: '0.25rem 0' }}>{currentRole}</p>
+            <p style={{ color: 'var(--text-secondary)' }}>📧 {currentEmail}</p>
           </div>
         </div>
 

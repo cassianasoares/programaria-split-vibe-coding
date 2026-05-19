@@ -2,10 +2,10 @@ export interface Workout {
   id: string;
   title: string;
   description: string;
-  duration: string;
-  calories: number;
-  type: 'strength' | 'cardio' | 'flexibility' | 'hiit';
-  exercises: Exercise[];
+  duration?: string;
+  calories?: number;
+  type: 'strength' | 'run' | 'flexibility' | 'hiit';
+  exercises?: Exercise[];
   completed: boolean;
   date: string;
   dayOfWeek: string;
@@ -190,7 +190,7 @@ export const weeklyWorkouts: Workout[] = [
     description: 'Corrida leve no parque com intervalos',
     duration: '45 min',
     calories: 350,
-    type: 'cardio',
+    type: 'run',
     completed: true,
     date: '2026-05-17',
     dayOfWeek: 'Sábado',
