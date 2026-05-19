@@ -15,9 +15,58 @@
 .calendar-widget__header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
   color: var(--text-primary);
   margin-bottom: 1.25rem;
+}
+
+.calendar-widget__title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.calendar-widget__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.calendar-widget__nav-button {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-base);
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.calendar-widget__nav-button:hover {
+  border-color: var(--border-hover);
+  background: var(--surface-hover);
+}
+
+.calendar-widget__month-picker {
+  border: 1px solid var(--border);
+  background: var(--surface-base);
+  border-radius: var(--radius-lg);
+  padding: 0.55rem 0.75rem;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  min-width: 160px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.calendar-widget__month-picker::-webkit-calendar-picker-indicator {
+  filter: invert(0.3);
 }
 
 .calendar-widget__month {

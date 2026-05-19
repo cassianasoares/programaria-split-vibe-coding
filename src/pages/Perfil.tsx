@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { userProfile } from '../data/mockData';
+import { loadGoogleApiCache } from '../services/googleApi';
 
 interface GoogleProfile {
   name: string;
@@ -11,9 +12,9 @@ export default function Perfil() {
   const [googleUser, setGoogleUser] = useState<GoogleProfile | null>(null);
 
   useEffect(() => {
-    const storedUser = window.localStorage.getItem('googleUser');
-    if (storedUser) {
-      setGoogleUser(JSON.parse(storedUser));
+    const cache = loadGoogleApiCache();
+    if (cache) {
+      setGoogleUser(cache.user);
     }
   }, []);
 

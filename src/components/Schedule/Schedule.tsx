@@ -1,48 +1,83 @@
+import { useState } from 'react';
 import { Calendar as CalendarIcon, Clock, Video, Coffee, Activity } from 'lucide-react';
 import type { Appointment } from '../../data/mockData';
 import './Schedule.css';
 
 interface ScheduleProps {
   appointments: Appointment[];
+  onMonthChange?: (year: number, month: number) => void;
 }
 
-export default function Schedule({ appointments }: ScheduleProps) {
-  // Configuração básica do calendário para Maio de 2026
-  const daysInMonth = 31;
-  const firstDayOfMonth = 5; // Sexta-feira (0 = Dom, 5 = Sex)
-  const currentMonth = 'Maio 2026';
-  
-  // Extrai os dias com compromissos
-  const daysWithAppointments = appointments.map(apt => {
-    // apt.date formato: '2026-05-18'
-    return parseInt(apt.date.split('-')[2], 10);
-  });
+export default function Schedule({ appointments, onMonthChange }: ScheduleProps) {
+  const today = new Date();
+  const [viewDate, setViewDate] = useState<Date>(new Date(today.getFullYear(), today.getMonth(), 1));
+
+  const year = viewDate.getFullYear();
+  const month = viewDate.getMonth(); // 0-based
+
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const firstDayOfMonth = new Date(year, month, 1).getDay(); // 0 = Sun
+
+  // Extrai os dias com compromissos (for the viewed month)
+  const daysWithAppointments = appointments
+    .filter(apt => apt.date.startsWith(`${year}-${String(month + 1).padStart(2, '0')}`))
+    .map(apt => parseInt(apt.date.split('-')[2], 10));
 
   const calendarDays = Array.from({ length: daysInMonth }, (_, i) => i + 1);
   const emptyDays = Array.from({ length: firstDayOfMonth }, (_, i) => i);
+
+  const isSameDate = (d: Date, year: number, month: number, day: number) => {
+    return d.getFullYear() === year && d.getMonth() === month && d.getDate() === day;
+  };
+
+  const handlePrevMonth = () => {
+    const next = new Date(year, month - 1, 1);
+    setViewDate(next);
+    onMonthChange?.(next.getFullYear(), next.getMonth());
+  };
+
+  const handleNextMonth = () => {
+    const next = new Date(year, month + 1, 1);
+    setViewDate(next);
+    onMonthChange?.(next.getFullYear(), next.getMonth());
+  };
+
+  const handleMonthSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const [y, m] = e.target.value.split('-').map(Number);
+    const next = new Date(y, m - 1, 1);
+    setViewDate(next);
+    onMonthChange?.(y, m - 1);
+  };
 
   return (
     <div className="schedule-container">
       {/* ─── Calendário ────────────────────────────────────────────── */}
       <div className="calendar-widget">
         <div className="calendar-widget__header">
-          <CalendarIcon size={18} />
-          <h3 className="calendar-widget__month">{currentMonth}</h3>
+          <div className="calendar-widget__title-row">
+            <CalendarIcon size={18} />
+            <h3 className="calendar-widget__month">Calendário</h3>
+          </div>
+          <div className="calendar-widget__controls">
+            <button className="calendar-widget__nav-button" onClick={handlePrevMonth} aria-label="Mês anterior">‹</button>
+            <input className="calendar-widget__month-picker" type="month" value={`${year}-${String(month + 1).padStart(2, '0')}`} onChange={handleMonthSelect} />
+            <button className="calendar-widget__nav-button" onClick={handleNextMonth} aria-label="Próximo mês">›</button>
+          </div>
         </div>
-        
+
         <div className="calendar-widget__grid">
           {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(day => (
             <div key={day} className="calendar-widget__weekday">{day}</div>
           ))}
-          
+
           {emptyDays.map(empty => (
             <div key={`empty-${empty}`} className="calendar-widget__day calendar-widget__day--empty" />
           ))}
-          
+
           {calendarDays.map(day => {
             const hasAppt = daysWithAppointments.includes(day);
-            const isToday = day === 18; // Hoje é dia 18 no mock
-            
+            const isToday = isSameDate(today, year, month, day);
+
             return (
               <div 
                 key={day} 

@@ -59,7 +59,7 @@ interface EmailStatsBadgeProps {
 
 export function EmailStatsBadge({ total, label }: EmailStatsBadgeProps) {
   return (
-    <div className="email-stats-badge" id="email-stats-badge">
+    <div className="email-stats-badge" id="email-stats-badge" aria-label={label}>
       <div className="email-stats-badge__icon">
         <Mail size={24} />
       </div>

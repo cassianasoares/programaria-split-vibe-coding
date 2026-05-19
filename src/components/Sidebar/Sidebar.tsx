@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { Home, Dumbbell, User } from 'lucide-react';
+import { loadGoogleApiCache } from '../../services/googleApi';
 import './Sidebar.css';
 
 interface GoogleProfile {
@@ -19,9 +20,9 @@ export default function Sidebar() {
   const [googleUser, setGoogleUser] = useState<GoogleProfile | null>(null);
 
   useEffect(() => {
-    const storedUser = window.localStorage.getItem('googleUser');
-    if (storedUser) {
-      setGoogleUser(JSON.parse(storedUser));
+    const cache = loadGoogleApiCache();
+    if (cache) {
+      setGoogleUser(cache.user);
     }
   }, []);
 

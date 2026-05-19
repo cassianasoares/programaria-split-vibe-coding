@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { todayWorkout, type Email, type Appointment } from '../data/mockData';
-import { initGoogleClient, signInWithGoogle, type GoogleProfile } from '../services/googleApi';
+import { initGoogleClient, signInWithGoogle, loadGoogleApiCache, clearGoogleApiCache, fetchGoogleCalendarEventsForRange, type GoogleProfile } from '../services/googleApi';
 import WorkoutCard from '../components/WorkoutCard';
 import EmailCard, { EmailStatsBadge } from '../components/EmailCard';
 import Schedule from '../components/Schedule';
@@ -12,8 +12,6 @@ export default function Home() {
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [googleUser, setGoogleUser] = useState<GoogleProfile | null>(null);
   const [googleEmails, setGoogleEmails] = useState<Email[] | null>(null);
-  const [googleTotalEmails, setGoogleTotalEmails] = useState<number | null>(null);
-  const [googleUnreadEmails, setGoogleUnreadEmails] = useState<number | null>(null);
   const [googleAppointments, setGoogleAppointments] = useState<Appointment[] | null>(null);
 
   const [workout, setWorkout] = useState(todayWorkout);
@@ -42,6 +40,13 @@ export default function Home() {
 
   useEffect(() => {
     initGoogleClient().catch(() => undefined);
+    const cache = loadGoogleApiCache();
+    if (cache) {
+      setGoogleUser(cache.user);
+      setGoogleEmails(cache.emails);
+      setGoogleAppointments(cache.appointments);
+      setGoogleSignedIn(true);
+    }
   }, []);
 
   const handleGoogleSignIn = async () => {
@@ -53,10 +58,7 @@ export default function Home() {
       setGoogleSignedIn(true);
       setGoogleUser(result.user);
       setGoogleEmails(result.emails);
-      setGoogleTotalEmails(result.totalEmails);
-      setGoogleUnreadEmails(result.unreadEmails);
       setGoogleAppointments(result.appointments);
-      window.localStorage.setItem('googleUser', JSON.stringify(result.user));
     } catch (error) {
       console.error('Falha no login Google:', error);
       setGoogleError('Não foi possível se logar no momento. Tente novamente.');
@@ -66,9 +68,28 @@ export default function Home() {
   };
 
   const emails = googleEmails ?? [];
-  const totalEmails = googleTotalEmails ?? 0;
-  const unreadEmails = googleUnreadEmails ?? 0;
   const appointments = googleAppointments ?? [];
+
+  const getWeekBoundsLocal = () => {
+    const now = new Date();
+    const day = now.getDay();
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - ((day + 6) % 7));
+    monday.setHours(0, 0, 0, 0);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    sunday.setHours(23, 59, 59, 999);
+    return { start: monday, end: sunday };
+  };
+
+  const weekBounds = getWeekBoundsLocal();
+  const weekEmails = emails.filter(e => {
+    if (!e.date) return false;
+    const d = new Date(e.date + 'T00:00:00');
+    return d >= weekBounds.start && d <= weekBounds.end;
+  });
+  const weekTotal = weekEmails.length;
+  const weekUnread = weekEmails.filter(e => !e.read).length;
 
   const handleAddTodo = (text: string) => {
     setTodos(prev => [...prev, { id: `t-${Date.now()}`, text, completed: false }]);
@@ -76,6 +97,41 @@ export default function Home() {
 
   const handleDeleteTodo = (id: string) => {
     setTodos(prev => prev.filter(t => t.id !== id));
+  };
+
+  const handleLogout = () => {
+    setGoogleSignedIn(false);
+    setGoogleUser(null);
+    setGoogleEmails(null);
+    setGoogleAppointments(null);
+    setGoogleError(null);
+    clearGoogleApiCache();
+  };
+
+  const handleMonthChange = async (year: number, month: number) => {
+    try {
+      // month is 0-based
+      const start = new Date(year, month, 1);
+      const end = new Date(year, month + 1, 0);
+      const startIso = new Date(start.getFullYear(), start.getMonth(), 1).toISOString();
+      const endIso = new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59, 999).toISOString();
+
+      const events = await fetchGoogleCalendarEventsForRange(startIso, endIso);
+      setGoogleAppointments(events);
+
+      // update session cache if present
+      try {
+        const existing = loadGoogleApiCache();
+        if (existing) {
+          const updated = { ...existing, appointments: events, cachedAt: new Date().toISOString() };
+          window.sessionStorage.setItem('googleDashboardCache', JSON.stringify(updated));
+        }
+      } catch (err) {
+        // ignore cache write errors
+      }
+    } catch (err) {
+      console.error('Falha ao carregar eventos do mês:', err);
+    }
   };
 
   if (!googleSignedIn) {
@@ -129,9 +185,25 @@ export default function Home() {
 
   return (
     <div className="page-home">
-      <header className="page-header">
-        <h1 className="page-title">Bom dia, {googleUser?.name ?? 'Kacia'}! 👋</h1>
-        <p className="page-description">Seu dashboard está conectado ao Google.</p>
+      <header className="page-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+        <div>
+          <h1 className="page-title">Bom dia, {googleUser?.name ?? 'Kacia'}! 👋</h1>
+          <p className="page-description">Seu dashboard está conectado ao Google.</p>
+        </div>
+        <button
+          onClick={handleLogout}
+          style={{
+            border: '1px solid var(--border)',
+            borderRadius: '999px',
+            padding: '0.75rem 1rem',
+            background: 'transparent',
+            color: 'var(--text-primary)',
+            cursor: 'pointer',
+            fontWeight: 700,
+          }}
+        >
+          Sair
+        </button>
       </header>
       <div className="home-grid">
         <div className="scrollable-col">
@@ -142,10 +214,10 @@ export default function Home() {
 
           <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Resumo da Semana</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
-                <EmailStatsBadge total={totalEmails} label="emails da semana" />
-              <EmailStatsBadge total={unreadEmails} label="emails da semana não lidos" />
-            </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
+                <EmailStatsBadge total={weekTotal} label="emails desta semana" />
+                <EmailStatsBadge total={weekUnread} label="não lidos esta semana" />
+              </div>
           </section>
 
           <section style={{ marginBottom: '2.5rem' }}>
@@ -172,7 +244,7 @@ export default function Home() {
 
           <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Agenda & Calendário</h2>
-            <Schedule appointments={appointments} />
+            <Schedule appointments={appointments} onMonthChange={handleMonthChange} />
           </section>
         </div>
       </div>

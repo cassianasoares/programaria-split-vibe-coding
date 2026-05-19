@@ -6,6 +6,16 @@ export interface GoogleProfile {
   picture: string;
 }
 
+export interface GoogleCacheData {
+  user: GoogleProfile;
+  emails: Email[];
+  totalEmails: number;
+  unreadEmails: number;
+  appointments: Appointment[];
+  cachedAt: string;
+}
+
+const CACHE_KEY = 'googleDashboardCache';
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 const SCOPES = 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email openid';
 const DISCOVERY_DOCS = [
@@ -117,7 +127,7 @@ export async function initGoogleClient() {
   initialized = true;
 }
 
-const requestGoogleToken = async () => {
+const requestGoogleToken = async (promptType: '' | 'consent' = '') => {
   if (!tokenClient) {
     throw new Error('Token client is not initialized.');
   }
@@ -132,7 +142,7 @@ const requestGoogleToken = async () => {
       window.gapi.client.setToken({ access_token: resp.access_token });
       resolve();
     };
-    tokenClient.requestAccessToken({ prompt: 'consent' });
+    tokenClient.requestAccessToken({ prompt: promptType });
   });
 };
 
@@ -183,6 +193,33 @@ export async function fetchGoogleEmails(): Promise<{ emails: Email[]; total: num
   return { emails, total, unread };
 }
 
+const cacheGoogleApiData = (data: GoogleCacheData) => {
+  try {
+    window.sessionStorage.setItem(CACHE_KEY, JSON.stringify(data));
+  } catch (error) {
+    console.warn('Não foi possível salvar cache do Google:', error);
+  }
+};
+
+export const loadGoogleApiCache = (): GoogleCacheData | null => {
+  try {
+    const cached = window.sessionStorage.getItem(CACHE_KEY);
+    if (!cached) return null;
+    return JSON.parse(cached) as GoogleCacheData;
+  } catch (error) {
+    console.warn('Falha ao carregar cache do Google:', error);
+    return null;
+  }
+};
+
+export const clearGoogleApiCache = () => {
+  try {
+    window.sessionStorage.removeItem(CACHE_KEY);
+  } catch (error) {
+    console.warn('Falha ao limpar cache do Google:', error);
+  }
+};
+
 const getWeekBounds = () => {
   const now = new Date();
   const date = new Date(now);
@@ -205,6 +242,35 @@ export async function fetchGoogleCalendarEvents(): Promise<Appointment[]> {
     singleEvents: true,
     orderBy: 'startTime',
     maxResults: 6,
+  });
+
+  const events = eventsResp.result?.items || [];
+  return events.map((event: any) => {
+    const startDate = event.start?.dateTime || event.start?.date;
+    const endDate = event.end?.dateTime || event.end?.date;
+    const date = startDate ? new Date(startDate).toISOString().split('T')[0] : '';
+    const time = startDate ? new Date(startDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Sem horário';
+    const duration = startDate && endDate ? parseDuration(startDate, endDate) : 'Sem duração';
+
+    return {
+      id: event.id || `event-${Math.random().toString(36).slice(2, 8)}`,
+      title: event.summary || 'Evento do Google Calendar',
+      date,
+      time,
+      duration,
+      type: guessAppointmentType(event.summary || ''),
+    } as Appointment;
+  });
+}
+
+export async function fetchGoogleCalendarEventsForRange(startIso: string, endIso: string): Promise<Appointment[]> {
+  const eventsResp = await window.gapi.client.calendar.events.list({
+    calendarId: 'primary',
+    timeMin: startIso,
+    timeMax: endIso,
+    singleEvents: true,
+    orderBy: 'startTime',
+    maxResults: 100,
   });
 
   const events = eventsResp.result?.items || [];
@@ -251,7 +317,12 @@ const fetchGoogleUserProfile = async (): Promise<GoogleProfile> => {
 
 export async function signInWithGoogle() {
   await initGoogleClient();
-  await requestGoogleToken();
+
+  try {
+    await requestGoogleToken('');
+  } catch (silentError) {
+    await requestGoogleToken('consent');
+  }
 
   const [emailData, calendarEvents, user] = await Promise.all([
     fetchGoogleEmails(),
@@ -259,11 +330,18 @@ export async function signInWithGoogle() {
     fetchGoogleUserProfile(),
   ]);
 
-  return {
+  const result = {
     user,
     emails: emailData.emails,
     totalEmails: emailData.total,
     unreadEmails: emailData.unread,
     appointments: calendarEvents,
   };
+
+  cacheGoogleApiData({
+    ...result,
+    cachedAt: new Date().toISOString(),
+  });
+
+  return result;
 }
