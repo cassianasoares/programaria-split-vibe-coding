@@ -1,21 +1,13 @@
 .sidebar {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  left: auto;
-  width: auto;
-  min-height: 72px;
-  background: var(--surface-elevated);
-  border: 1px solid var(--border);
-  border-radius: 32px;
-  display: flex;
-  flex-direction: row;
-  padding: 0.5rem 0.75rem;
-  z-index: 100;
-  transition: transform 0.3s ease;
-  align-items: center;
+  position: fixed;      /* Fica no lugar ao rolar */
+  top: 0;              /* Topo da página */
+  left: 0;             /* Lado esquerdo */
+  width: 80px;         /* Largura compacta */
+  height: 100vh;       /* Altura total da tela */
+  z-index: 100;        /* Acima do conteúdo */
+  overflow-y: auto;    /* Scroll vertical se preciso */
+  overflow-x: hidden;  /* Sem scroll horizontal */
 }
-
 /* ─── Brand ─────────────────────────────────── */
 .sidebar-brand {
   display: flex;

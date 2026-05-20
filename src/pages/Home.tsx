@@ -100,8 +100,8 @@ export default function Home() {
     const d = new Date(e.date + 'T00:00:00');
     return d >= weekBounds.start && d <= weekBounds.end;
   });
-  const weekTotal = weekEmails.length;
-  const weekUnread = weekEmails.filter(e => !e.read).length;
+  const dayTotal = weekEmails.length;
+  const dayUnread = weekEmails.filter(e => !e.read).length;
 
   const handleAddTodo = (text: string) => {
     setTodos(prev => [...prev, { id: `t-${Date.now()}`, text, completed: false }]);
@@ -227,18 +227,29 @@ export default function Home() {
           </section>
 
           <section style={{ marginBottom: '2.5rem' }}>
-            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Resumo da Semana</h2>
+            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Resumo de Hoje</h2>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
-                <EmailStatsBadge total={weekTotal} label="emails desta semana" />
-                <EmailStatsBadge total={weekUnread} label="não lidos esta semana" />
+                <EmailStatsBadge total={dayTotal} label="emails desta semana" />
+                <EmailStatsBadge total={dayUnread} label="não lidos esta semana" />
               </div>
           </section>
 
           <section style={{ marginBottom: '2.5rem' }}>
-            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Emails de Hoje</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Emails da Semana</h2>
+            <div style={{ 
+              display: 'flex', 
+              flexDirection: 'column', 
+              gap: '1rem',
+              ...(emails.length > 10 && {
+                maxHeight: '700px',
+                overflowY: 'auto',
+                paddingRight: '0.5rem'
+              })
+            }} className={emails.length > 10 ? 'emails-scroll' : ''}>
               {emails.map(email => (
-                <EmailCard key={email.id} email={email} />
+                <div key={email.id} style={{ flexShrink: 0 }}>
+                  <EmailCard email={email} />
+                </div>
               ))}
             </div>
           </section>

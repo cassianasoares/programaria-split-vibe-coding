@@ -160,7 +160,7 @@ export async function fetchGoogleEmails(): Promise<{ emails: Email[]; total: num
   const listResponse = await window.gapi.client.gmail.users.messages.list({
     userId: 'me',
     labelIds: ['INBOX'],
-    maxResults: 6,
+    maxResults: 50,
   });
 
   const messages = listResponse.result?.messages || [];
@@ -191,6 +191,7 @@ export async function fetchGoogleEmails(): Promise<{ emails: Email[]; total: num
   });
 
   const emails = await Promise.all(emailPromises);
+  console.log('Total emails fetched:', emails.length, 'Total in inbox:', total, 'Unread:', unread);
   return { emails, total, unread };
 }
 
@@ -291,6 +292,49 @@ export async function fetchGoogleCalendarEventsForRange(startIso: string, endIso
       type: guessAppointmentType(event.summary || ''),
     } as Appointment;
   });
+}
+
+export async function fetchGoogleEmailsForDateRange(startDate: string, endDate: string): Promise<{ emails: Email[]; total: number; unread: number }> {
+  const unreadLabel = await window.gapi.client.gmail.users.labels.get({ userId: 'me', id: 'UNREAD' });
+  const inboxLabel = await window.gapi.client.gmail.users.labels.get({ userId: 'me', id: 'INBOX' });
+  const total = inboxLabel.result?.messagesTotal ?? 0;
+  const unread = unreadLabel.result?.messagesUnread ?? 0;
+
+  const listResponse = await window.gapi.client.gmail.users.messages.list({
+    userId: 'me',
+    labelIds: ['INBOX'],
+    maxResults: 50,
+    q: `after:${startDate} before:${endDate}`,
+  });
+
+  const messages = listResponse.result?.messages || [];
+  const emailPromises = messages.map(async (message: any) => {
+    const messageResponse = await window.gapi.client.gmail.users.messages.get({
+      userId: 'me',
+      id: message.id,
+      format: 'metadata',
+      metadataHeaders: ['From', 'Subject'],
+    });
+
+    const headers = messageResponse.result.payload?.headers || [];
+    const from = getHeaderValue(headers, 'From');
+    const subject = getHeaderValue(headers, 'Subject') || '(Sem assunto)';
+    const internalDate = Number(messageResponse.result.internalDate) || Date.now();
+
+    return {
+      id: message.id,
+      from: parseSender(from),
+      fromAvatar: initialsFromSender(from),
+      subject,
+      preview: messageResponse.result.snippet || '',
+      date: formatDate(internalDate),
+      read: !messageResponse.result.labelIds?.includes('UNREAD'),
+      category: getCategory(subject, from),
+    } as Email;
+  });
+
+  const emails = await Promise.all(emailPromises);
+  return { emails, total, unread };
 }
 
 const fetchGoogleUserProfile = async (): Promise<GoogleProfile> => {

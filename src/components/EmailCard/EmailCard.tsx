@@ -1,4 +1,4 @@
-import { Mail, Clock } from 'lucide-react';
+import { Mail, Clock, Calendar } from 'lucide-react';
 import type { Email } from '../../data/mockData';
 import './EmailCard.css';
 
@@ -29,10 +29,16 @@ export default function EmailCard({ email }: EmailCardProps) {
       <div className="email-card__content">
         <div className="email-card__top">
           <span className="email-card__from">{email.from}</span>
-          <span className="email-card__time">
-            <Clock size={12} />
-            {email.time}
-          </span>
+          <div className="email-card__meta">
+            <span className="email-card__date">
+              <Calendar size={12} />
+              {email.date}
+            </span>
+            <span className="email-card__time">
+              <Clock size={12} />
+              {email.time}
+            </span>
+          </div>
         </div>
 
         <h4 className="email-card__subject">

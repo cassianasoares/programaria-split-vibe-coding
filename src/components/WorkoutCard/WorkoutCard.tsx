@@ -23,21 +23,27 @@ export default function WorkoutCard({ workout, variant = 'default', onDelete, on
   const config = typeConfig[workout.type];
   const Icon = config.icon;
   const isToday = (() => {
-    if (!workout.date) return false;
+  if (!workout.date) return false;
     const parsed = new Date(workout.date);
     if (Number.isNaN(parsed.getTime())) return false;
+
     const now = new Date();
-    return parsed.getFullYear() === now.getFullYear()
-      && parsed.getMonth() === now.getMonth()
-      && parsed.getDate() === now.getDate();
+    // Normaliza para comparar apenas AAAA-MM-DD
+    const parsedDate = parsed.toISOString().split('T')[0];
+    const todayDate = now.toISOString().split('T')[0];
+    return parsedDate === todayDate;
   })();
+
+
+
+   console.log('Rendering WorkoutCard:', workout.title, 'workout today', workout.date, 'Variant:', variant, 'Is Today:', isToday);
 
   return (
     <article
       className={`workout-card workout-card--${variant} ${workout.completed ? 'workout-card--completed' : ''}`}
       id={`workout-${workout.id}`}
     >
-      {variant === 'highlight' && isToday && (
+      {isToday && (
         <div className="workout-card__badge">
           <Zap size={14} />
           Treino do Dia
