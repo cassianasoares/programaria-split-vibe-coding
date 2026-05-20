@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { weeklyWorkouts, type Workout, type Email, type Appointment } from '../data/mockData';
+import { type Email, type Appointment } from '../data/mockData';
 import { initGoogleClient, signInWithGoogle, loadGoogleApiCache, fetchGoogleCalendarEventsForRange } from '../services/googleApi';
 import { useAuth } from '../contexts/AuthContext';
+import { useWorkouts } from '../contexts/WorkoutsContext';
 import WorkoutCard from '../components/WorkoutCard';
 import EmailCard, { EmailStatsBadge } from '../components/EmailCard';
 import Schedule from '../components/Schedule';
@@ -9,47 +10,22 @@ import TodoList, { type Todo } from '../components/TodoList';
 
 export default function Home() {
   const { googleUser, isSignedIn, setGoogleUser } = useAuth();
+  const { todayWorkout, workouts, saveWorkouts } = useWorkouts();
 
   const [loadingGoogle, setLoadingGoogle] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
   const [googleEmails, setGoogleEmails] = useState<Email[] | null>(null);
   const [googleAppointments, setGoogleAppointments] = useState<Appointment[] | null>(null);
 
-  const [workout, setWorkout] = useState<Workout | null>(() => {
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      return weeklyWorkouts.find(w => w.date === today) ?? null;
-    } catch (err) {
-      return null;
-    }
-  });
-
   const [todos, setTodos] = useState<Todo[]>(() => {
     try {
       const raw = window.sessionStorage.getItem('dashboardTodos');
       if (raw) return JSON.parse(raw) as Todo[];
     } catch (err) {
-      // ignore parse errors
+      // ignore
     }
     return [];
   });
-
-  const handleToggleTodo = (id: string) => {
-    setTodos(prev => prev.map(t => {
-      if (t.id === id) {
-        const newCompleted = !t.completed;
-        if (t.isWorkout && workout) {
-          setWorkout({ ...workout, completed: newCompleted });
-        }
-        return { ...t, completed: newCompleted };
-      }
-      return t;
-    }));
-  };
-
-  const handleEditTodo = (id: string, newText: string) => {
-    setTodos(prev => prev.map(t => t.id === id ? { ...t, text: newText } : t));
-  };
 
   // Carrega dados do cache ao inicializar
   useEffect(() => {
@@ -61,12 +37,70 @@ export default function Home() {
     }
   }, []);
 
+  // Sincroniza o todo do treino do dia com o contexto global
+  useEffect(() => {
+    if (!todayWorkout) {
+      // Remove todo de treino se não há treino hoje
+      setTodos(prev => prev.filter(t => !t.isWorkout));
+      return;
+    }
+
+    const workoutTodoId = `t-workout-${todayWorkout.id}`;
+
+    setTodos(prev => {
+      const existingIndex = prev.findIndex(t => t.isWorkout);
+
+      if (existingIndex !== -1) {
+        // Atualiza o todo existente com os dados mais recentes do treino
+        const updated = [...prev];
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          id: workoutTodoId,
+          text: `Treino: ${todayWorkout.title}`,
+          completed: todayWorkout.completed,
+        };
+        return updated;
+      }
+
+      // Insere no topo se ainda não existe
+      const newTodo: Todo = {
+        id: workoutTodoId,
+        text: `Treino: ${todayWorkout.title}`,
+        completed: todayWorkout.completed,
+        isWorkout: true,
+      };
+      return [newTodo, ...prev];
+    });
+  }, [todayWorkout]);
+
+  const handleToggleTodo = (id: string) => {
+    setTodos(prev =>
+      prev.map(t => {
+        if (t.id !== id) return t;
+        const newCompleted = !t.completed;
+
+        // Sincroniza o estado de conclusão de volta para o contexto global
+        if (t.isWorkout && todayWorkout) {
+          const updated = workouts.map(w =>
+            w.id === todayWorkout.id ? { ...w, completed: newCompleted } : w
+          );
+          saveWorkouts(updated);
+        }
+
+        return { ...t, completed: newCompleted };
+      })
+    );
+  };
+
+  const handleEditTodo = (id: string, newText: string) => {
+    setTodos(prev => prev.map(t => (t.id === id ? { ...t, text: newText } : t)));
+  };
+
   const handleGoogleSignIn = async () => {
     setLoadingGoogle(true);
     try {
       setGoogleError(null);
       const result = await signInWithGoogle();
-      // Atualiza o contexto global com o usuário — isso faz a topbar aparecer
       setGoogleUser(result.user);
       setGoogleEmails(result.emails);
       setGoogleAppointments(result.appointments);
@@ -115,21 +149,9 @@ export default function Home() {
     try {
       window.sessionStorage.setItem('dashboardTodos', JSON.stringify(todos));
     } catch (err) {
-      // ignore storage errors
+      // ignore
     }
   }, [todos]);
-
-  // Garante que o todo do treino existe quando há treino no dia
-  useEffect(() => {
-    if (!workout) return;
-    const workoutTodoId = `t-workout-${workout.id}`;
-    setTodos(prev => {
-      const has = prev.some(t => t.id === workoutTodoId || t.isWorkout);
-      if (has) return prev;
-      const todo: Todo = { id: workoutTodoId, text: `Treino: ${workout.title}`, completed: workout.completed, isWorkout: true };
-      return [todo, ...prev];
-    });
-  }, [workout]);
 
   const handleMonthChange = async (year: number, month: number) => {
     try {
@@ -148,14 +170,13 @@ export default function Home() {
           window.sessionStorage.setItem('googleDashboardCache', JSON.stringify(updated));
         }
       } catch (err) {
-        // ignore cache write errors
+        // ignore
       }
     } catch (err) {
       console.error('Falha ao carregar eventos do mês:', err);
     }
   };
 
-  // Tela de login quando não está autenticado
   if (!isSignedIn) {
     return (
       <div className="page-home">
@@ -207,23 +228,35 @@ export default function Home() {
 
   return (
     <div className="page-home">
-      <header className="page-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+      <header
+        className="page-header"
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}
+      >
         <div>
           <h1 className="page-title">Bom dia, {googleUser?.name ?? 'Kacia'}! 👋</h1>
           <p className="page-description">Seu dashboard está conectado ao Google.</p>
         </div>
       </header>
+
       <div className="home-grid">
         <div className="scrollable-col">
           <section style={{ marginBottom: '2.5rem' }}>
-            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Treino em Destaque</h2>
-            {workout && workout.exercises && workout.exercises.length > 0 && (
-              <WorkoutCard workout={workout} variant="highlight" />
+            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
+              Treino em Destaque
+            </h2>
+            {todayWorkout && todayWorkout.exercises && todayWorkout.exercises.length > 0 ? (
+              <WorkoutCard workout={todayWorkout} variant="default" />
+            ) : (
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
+                Nenhum treino agendado para hoje.
+              </p>
             )}
           </section>
 
           <section style={{ marginBottom: '2.5rem' }}>
-            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Resumo de Hoje</h2>
+            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
+              Resumo de Hoje
+            </h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
               <EmailStatsBadge total={dayTotal} label="emails desta semana" />
               <EmailStatsBadge total={dayUnread} label="não lidos esta semana" />
@@ -231,7 +264,9 @@ export default function Home() {
           </section>
 
           <section style={{ marginBottom: '2.5rem' }}>
-            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Emails da Semana</h2>
+            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
+              Emails da Semana
+            </h2>
             <div
               style={{
                 display: 'flex',
@@ -256,7 +291,9 @@ export default function Home() {
 
         <div className="scrollable-col home-right-panel">
           <section style={{ marginBottom: '2.5rem' }}>
-            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Minhas Tarefas</h2>
+            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
+              Minhas Tarefas
+            </h2>
             <TodoList
               todos={todos}
               onToggle={handleToggleTodo}
@@ -267,7 +304,9 @@ export default function Home() {
           </section>
 
           <section style={{ marginBottom: '2.5rem' }}>
-            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Agenda & Calendário</h2>
+            <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
+              Agenda & Calendário
+            </h2>
             <Schedule appointments={appointments} onMonthChange={handleMonthChange} />
           </section>
         </div>

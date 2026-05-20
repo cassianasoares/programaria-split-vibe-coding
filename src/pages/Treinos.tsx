@@ -1,19 +1,14 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { weeklyWorkouts, type Workout } from '../data/mockData';
+import { type Workout } from '../data/mockData';
 import WorkoutCard from '../components/WorkoutCard';
-import { fetchWorkoutsFromSheet, loadSheetWorkoutsCache, appendWorkoutToSheet, deleteWorkoutInSheet, saveSheetWorkoutsCache } from '../services/googleApi';
+import { fetchWorkoutsFromSheet, appendWorkoutToSheet, deleteWorkoutInSheet } from '../services/googleApi';
+import { useWorkouts } from '../contexts/WorkoutsContext';
 import './Treinos.css';
 
-const DEFAULT_SPREADSHEET_ID = '1JKEWdaBsYtKiv6bVdPCNa5TbXm69N_WSi9E9nZAtxW0';
-
 export default function Treinos() {
-  const [spreadsheetId, setSpreadsheetId] = useState(DEFAULT_SPREADSHEET_ID);
-  const [workouts, setWorkouts] = useState<Workout[]>(() => {
-    const cached = loadSheetWorkoutsCache();
-    if (cached && Array.isArray(cached.workouts)) return cached.workouts as Workout[];
-    return weeklyWorkouts;
-  });
+  const { workouts, spreadsheetId, setSpreadsheetId, saveWorkouts } = useWorkouts();
+
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingWorkout, setEditingWorkout] = useState<Workout | null>(null);
@@ -48,17 +43,12 @@ export default function Treinos() {
     return date.toLocaleDateString('pt-BR', { weekday: 'long' });
   };
 
-  const saveWorkouts = (nextWorkouts: Workout[]) => {
-    setWorkouts(nextWorkouts);
-    saveSheetWorkoutsCache({ spreadsheetId, workouts: nextWorkouts, cachedAt: new Date().toISOString() });
-  };
-
   const loadSheet = async () => {
     setLoading(true);
     setError(null);
     try {
       const ws = await fetchWorkoutsFromSheet(spreadsheetId);
-      setWorkouts(ws);
+      saveWorkouts(ws);
     } catch (err: any) {
       console.error('Erro ao carregar planilha', err);
       setError('Não foi possível carregar a planilha. Verifique permissões e ID.');
