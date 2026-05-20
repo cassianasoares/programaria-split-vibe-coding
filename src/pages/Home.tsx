@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
 import { weeklyWorkouts, type Workout, type Email, type Appointment } from '../data/mockData';
-import { initGoogleClient, signInWithGoogle, loadGoogleApiCache, fetchGoogleCalendarEventsForRange, type GoogleProfile } from '../services/googleApi';
+import { initGoogleClient, signInWithGoogle, loadGoogleApiCache, fetchGoogleCalendarEventsForRange } from '../services/googleApi';
+import { useAuth } from '../contexts/AuthContext';
 import WorkoutCard from '../components/WorkoutCard';
 import EmailCard, { EmailStatsBadge } from '../components/EmailCard';
 import Schedule from '../components/Schedule';
 import TodoList, { type Todo } from '../components/TodoList';
 
 export default function Home() {
-  const [googleSignedIn, setGoogleSignedIn] = useState(false);
+  const { googleUser, isSignedIn, setGoogleUser } = useAuth();
+
   const [loadingGoogle, setLoadingGoogle] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
-  const [googleUser, setGoogleUser] = useState<GoogleProfile | null>(null);
   const [googleEmails, setGoogleEmails] = useState<Email[] | null>(null);
   const [googleAppointments, setGoogleAppointments] = useState<Appointment[] | null>(null);
 
@@ -50,24 +51,22 @@ export default function Home() {
     setTodos(prev => prev.map(t => t.id === id ? { ...t, text: newText } : t));
   };
 
+  // Carrega dados do cache ao inicializar
   useEffect(() => {
     initGoogleClient().catch(() => undefined);
     const cache = loadGoogleApiCache();
     if (cache) {
-      setGoogleUser(cache.user);
       setGoogleEmails(cache.emails);
       setGoogleAppointments(cache.appointments);
-      setGoogleSignedIn(true);
     }
   }, []);
 
   const handleGoogleSignIn = async () => {
     setLoadingGoogle(true);
-
     try {
       setGoogleError(null);
       const result = await signInWithGoogle();
-      setGoogleSignedIn(true);
+      // Atualiza o contexto global com o usuário — isso faz a topbar aparecer
       setGoogleUser(result.user);
       setGoogleEmails(result.emails);
       setGoogleAppointments(result.appointments);
@@ -111,7 +110,7 @@ export default function Home() {
     setTodos(prev => prev.filter(t => t.id !== id));
   };
 
-  // persist todos to sessionStorage
+  // Persiste todos no sessionStorage
   useEffect(() => {
     try {
       window.sessionStorage.setItem('dashboardTodos', JSON.stringify(todos));
@@ -120,7 +119,7 @@ export default function Home() {
     }
   }, [todos]);
 
-  // ensure workout todo exists when there's a workout for today
+  // Garante que o todo do treino existe quando há treino no dia
   useEffect(() => {
     if (!workout) return;
     const workoutTodoId = `t-workout-${workout.id}`;
@@ -132,11 +131,8 @@ export default function Home() {
     });
   }, [workout]);
 
-  
-
   const handleMonthChange = async (year: number, month: number) => {
     try {
-      // month is 0-based
       const start = new Date(year, month, 1);
       const end = new Date(year, month + 1, 0);
       const startIso = new Date(start.getFullYear(), start.getMonth(), 1).toISOString();
@@ -145,7 +141,6 @@ export default function Home() {
       const events = await fetchGoogleCalendarEventsForRange(startIso, endIso);
       setGoogleAppointments(events);
 
-      // update session cache if present
       try {
         const existing = loadGoogleApiCache();
         if (existing) {
@@ -160,11 +155,12 @@ export default function Home() {
     }
   };
 
-  if (!googleSignedIn) {
+  // Tela de login quando não está autenticado
+  if (!isSignedIn) {
     return (
       <div className="page-home">
         <header className="page-header">
-          <h1 className="page-title">Olá, Kacia! 👋</h1>
+          <h1 className="page-title">Olá! 👋</h1>
           <p className="page-description">Faça login com Google para acessar o dashboard com seus dados reais.</p>
           <div
             style={{
@@ -228,24 +224,27 @@ export default function Home() {
 
           <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Resumo de Hoje</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
-                <EmailStatsBadge total={dayTotal} label="emails desta semana" />
-                <EmailStatsBadge total={dayUnread} label="não lidos esta semana" />
-              </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
+              <EmailStatsBadge total={dayTotal} label="emails desta semana" />
+              <EmailStatsBadge total={dayUnread} label="não lidos esta semana" />
+            </div>
           </section>
 
           <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Emails da Semana</h2>
-            <div style={{ 
-              display: 'flex', 
-              flexDirection: 'column', 
-              gap: '1rem',
-              ...(emails.length > 10 && {
-                maxHeight: '700px',
-                overflowY: 'auto',
-                paddingRight: '0.5rem'
-              })
-            }} className={emails.length > 10 ? 'emails-scroll' : ''}>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '1rem',
+                ...(emails.length > 10 && {
+                  maxHeight: '700px',
+                  overflowY: 'auto',
+                  paddingRight: '0.5rem',
+                }),
+              }}
+              className={emails.length > 10 ? 'emails-scroll' : ''}
+            >
               {emails.map(email => (
                 <div key={email.id} style={{ flexShrink: 0 }}>
                   <EmailCard email={email} />
@@ -254,13 +253,13 @@ export default function Home() {
             </div>
           </section>
         </div>
-        
+
         <div className="scrollable-col home-right-panel">
           <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>Minhas Tarefas</h2>
-            <TodoList 
-              todos={todos} 
-              onToggle={handleToggleTodo} 
+            <TodoList
+              todos={todos}
+              onToggle={handleToggleTodo}
               onEdit={handleEditTodo}
               onAdd={handleAddTodo}
               onDelete={handleDeleteTodo}
