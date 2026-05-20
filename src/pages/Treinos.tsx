@@ -236,7 +236,7 @@ export default function Treinos() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem', alignItems: 'start' }}>
         {workouts.map(workout => (
           <WorkoutCard key={workout.id} workout={workout} variant="highlight" onDelete={handleDelete} onEdit={openEditModal} />
         ))}

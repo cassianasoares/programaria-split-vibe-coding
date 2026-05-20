@@ -6,6 +6,10 @@
   position: relative;
   overflow: hidden;
   transition: all 0.3s ease;
+
+  /* Três zonas: topo fixo | meio cresce | base fixa */
+  display: flex;
+  flex-direction: column;
 }
 
 .workout-card:hover {
@@ -33,12 +37,33 @@
   pointer-events: none;
 }
 
-/* ─── Completed ─────────────────────────────── */
 .workout-card--completed {
   opacity: 0.85;
 }
 
-/* ─── Badge ─────────────────────────────────── */
+
+.workout-card__top {
+  flex-shrink: 0;
+  padding-bottom: 1rem;
+}
+
+.workout-card__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.workout-card__bottom {
+  flex-shrink: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 .workout-card__badge {
   display: inline-flex;
   align-items: center;
@@ -51,13 +76,20 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  margin-bottom: 1rem;
+  width: fit-content;
   animation: pulse-glow 2s ease-in-out infinite;
+}
+
+.workout-card__badge__type {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
 }
 
 @keyframes pulse-glow {
   0%, 100% { box-shadow: 0 0 8px var(--accent-glow); }
-  50% { box-shadow: 0 0 20px var(--accent-glow); }
+  50%       { box-shadow: 0 0 20px var(--accent-glow); }
 }
 
 /* ─── Header ────────────────────────────────── */
@@ -65,7 +97,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
 }
 
 .workout-card__actions {
@@ -106,10 +137,13 @@
   font-weight: 600;
 }
 
+/* ─── Status ────────────────────────────────── */
 .workout-card__status {
+  display: block;
   font-size: 0.75rem;
   font-weight: 600;
   color: #55efc4;
+  margin-bottom: 0.375rem;
 }
 
 .workout-card__status--pending {
@@ -155,26 +189,36 @@
   color: var(--accent);
 }
 
-/* ─── Exercises List ────────────────────────── */
-.workout-card__exercises {
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--border);
+/* ─── Exercises ─────────────────────────────── */
+.workout-card__exercises-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+}
+
+.workout-card__exercises-toggle:hover {
+  color: var(--text-primary);
 }
 
 .workout-card__exercises-title {
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--text-secondary);
+  color: inherit;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  margin: 0 0 0.75rem;
+  margin: 0;
 }
 
 .workout-card__exercises-list {
   list-style: none;
   padding: 0;
-  margin: 0;
+  margin: 0.75rem 0 0;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -217,9 +261,7 @@
 
 /* ─── Day Label ─────────────────────────────── */
 .workout-card__day-label {
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border);
+  margin-top: 0.75rem;
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
