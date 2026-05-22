@@ -40,12 +40,12 @@ export default function Sidebar() {
           </li>
           <li>
             <NavLink
-              to="/treinos"
+              to="/Training"
               className={({ isActive }) => `sidebar-nav-link ${isActive ? 'sidebar-nav-link--active' : ''}`}
-              aria-label="Treinos"
+              aria-label="Training"
             >
               <Dumbbell size={20} />
-              <span className="sidebar-nav-text">Treinos</span>
+              <span className="sidebar-nav-text">Training</span>
             </NavLink>
           </li>
         </ul>

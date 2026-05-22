@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { type Workout } from '../data/mockData';
-import WorkoutCard from '../components/WorkoutCard';
-import { fetchWorkoutsFromSheet, pickSpreadsheet } from '../services/googleApi';
-import { useWorkouts } from '../contexts/WorkoutsContext';
-import './Treinos.css';
+import { type Workout } from '../../data/mockData';
+import WorkoutCard from '../../components/WorkoutCard';
+import { fetchWorkoutsFromSheet, pickSpreadsheet } from '../../services/googleApi';
+import { useWorkouts } from '../../contexts/WorkoutsContext';
+import './Training.css';
 
-export default function Treinos() {
-  const { workouts, spreadsheetId, setSpreadsheetId, saveWorkouts } = useWorkouts();
+export default function Training() {
+  const { workouts, setSpreadsheetId, saveWorkouts } = useWorkouts();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,34 +110,34 @@ export default function Treinos() {
   };
 
   return (
-    <div className="page-treinos">
+    <div className="page-Training">
       <header className="page-header">
-        <h1 className="page-title">Meus Treinos 💪</h1>
+        <h1 className="page-title">Meus Training 💪</h1>
         <p className="page-description">Acompanhe sua rotina de exercícios da semana.</p>
       </header>
 
-      <div className="treinos-controls">
-        <button className="treinos-button" onClick={loadSheet} disabled={loading}>
+      <div className="Training-controls">
+        <button className="Training-button" onClick={loadSheet} disabled={loading}>
           {loading ? 'Carregando...' : 'Carregar Planilha'}
         </button>
-        <button className="treinos-button treinos-button--primary" onClick={openAddModal}>
+        <button className="Training-button Training-button--primary" onClick={openAddModal}>
           Adicionar Treino
         </button>
       </div>
-      {error && <div className="treinos-error">{error}</div>}
+      {error && <div className="Training-error">{error}</div>}
 
       {modalOpen && editingWorkout && (
-        <div className="treinos-modal-backdrop" onClick={closeModal}>
-          <div className="treinos-modal" onClick={(event) => event.stopPropagation()}>
-            <div className="treinos-modal__header">
+        <div className="Training-modal-backdrop" onClick={closeModal}>
+          <div className="Training-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="Training-modal__header">
               <div>
                 <h2>{workouts.some(w => w.id === editingWorkout.id) ? 'Editar Treino' : 'Adicionar Treino'}</h2>
-                <p className="treinos-modal__subtitle">Edite todos os campos e salve para atualizar o treino.</p>
+                <p className="Training-modal__subtitle">Edite todos os campos e salve para atualizar o treino.</p>
               </div>
-              <button type="button" className="treinos-modal__close" onClick={closeModal}>×</button>
+              <button type="button" className="Training-modal__close" onClick={closeModal}>×</button>
             </div>
-            <form className="treinos-modal__form" onSubmit={handleSubmitWorkout}>
-              <label className="treinos-modal__field">
+            <form className="Training-modal__form" onSubmit={handleSubmitWorkout}>
+              <label className="Training-modal__field">
                 <span>Título</span>
                 <input
                   value={editingWorkout.title}
@@ -145,7 +145,7 @@ export default function Treinos() {
                   required
                 />
               </label>
-              <label className="treinos-modal__field">
+              <label className="Training-modal__field">
                 <span>Descrição</span>
                 <textarea
                   value={editingWorkout.description}
@@ -153,8 +153,8 @@ export default function Treinos() {
                   rows={3}
                 />
               </label>
-              <div className="treinos-modal__grid">
-                <label className="treinos-modal__field">
+              <div className="Training-modal__grid">
+                <label className="Training-modal__field">
                   <span>Tipo</span>
                   <select value={editingWorkout.type} onChange={e => updateEditingWorkout('type', e.target.value as Workout['type'])}>
                     <option value="strength">Força</option>
@@ -163,7 +163,7 @@ export default function Treinos() {
                     <option value="flexibility">Flexibilidade</option>
                   </select>
                 </label>
-                <label className="treinos-modal__field">
+                <label className="Training-modal__field">
                   <span>Data</span>
                   <input
                     type="date"
@@ -172,7 +172,7 @@ export default function Treinos() {
                     required
                   />
                 </label>
-                <label className="treinos-modal__field">
+                <label className="Training-modal__field">
                   <span>Duração</span>
                   <input
                     value={editingWorkout.duration}
@@ -180,7 +180,7 @@ export default function Treinos() {
                     placeholder="45 min"
                   />
                 </label>
-                <label className="treinos-modal__field">
+                <label className="Training-modal__field">
                   <span>Calorias</span>
                   <input
                     type="number"
@@ -190,7 +190,7 @@ export default function Treinos() {
                   />
                 </label>
               </div>
-              <label className="treinos-modal__field">
+              <label className="Training-modal__field">
                 <span>Exercícios</span>
                 <textarea
                   value={editingWorkout.exercises?.map(ex => ex.name).join('\n')}
@@ -199,7 +199,7 @@ export default function Treinos() {
                   placeholder="Supino Reto; Agachamento; Puxada..."
                 />
               </label>
-              <label className="treinos-modal__field treinos-modal__field--inline">
+              <label className="Training-modal__field Training-modal__field--inline">
                 <span>Concluído</span>
                 <input
                   type="checkbox"
@@ -207,16 +207,16 @@ export default function Treinos() {
                   onChange={e => updateEditingWorkout('completed', e.target.checked)}
                 />
               </label>
-              <div className="treinos-modal__footer">
-                <button type="button" className="treinos-button" onClick={closeModal}>Cancelar</button>
-                <button type="submit" className="treinos-button treinos-button--primary">Salvar Treino</button>
+              <div className="Training-modal__footer">
+                <button type="button" className="Training-button" onClick={closeModal}>Cancelar</button>
+                <button type="submit" className="Training-button Training-button--primary">Salvar Treino</button>
               </div>
             </form>
           </div>
         </div>
       )}
 
-      <div className="treinos-grid">
+      <div className="Training-grid">
         {workouts.map(workout => (
           <WorkoutCard key={workout.id} workout={workout} variant={workout.exercises?.length ? "highlight" : "default"} onDelete={handleDelete} onEdit={openEditModal} />
         ))}

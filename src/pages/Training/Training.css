@@ -1,4 +1,4 @@
-.treinos-controls {
+.Training-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
@@ -6,7 +6,7 @@
   align-items: center;
 }
 
-.treinos-input {
+.Training-input {
   flex: 1 1 500px;
   min-width: 280px;
   padding: 1rem 1.25rem;
@@ -19,12 +19,12 @@
   font-size: 1rem;
 }
 
-.treinos-input:focus {
+.Training-input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px rgba(255, 107, 53, 0.12);
 }
 
-.treinos-button {
+.Training-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -39,31 +39,31 @@
   min-width: 160px;
 }
 
-.treinos-button:hover:not(:disabled) {
+.Training-button:hover:not(:disabled) {
   background: var(--surface-hover);
   border-color: rgba(255, 255, 255, 0.12);
 }
 
-.treinos-button--primary {
+.Training-button--primary {
   background: var(--accent);
   color: white;
 }
 
-.treinos-button--primary:hover:not(:disabled) {
+.Training-button--primary:hover:not(:disabled) {
   background: #ff7d52;
 }
 
-.treinos-button:disabled {
+.Training-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.treinos-error {
+.Training-error {
   color: #ff6b35;
   margin-bottom: 1rem;
 }
 
-.treinos-modal-backdrop {
+.Training-modal-backdrop {
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.55);
@@ -74,7 +74,7 @@
   padding: 1.5rem;
 }
 
-.treinos-modal {
+.Training-modal {
   width: min(720px, 100%);
   background: var(--surface-elevated);
   border: 1px solid var(--border);
@@ -83,7 +83,7 @@
   box-shadow: 0 28px 90px rgba(0, 0, 0, 0.25);
 }
 
-.treinos-modal__header {
+.Training-modal__header {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
@@ -91,13 +91,13 @@
   margin-bottom: 1rem;
 }
 
-.treinos-modal__subtitle {
+.Training-modal__subtitle {
   color: var(--text-secondary);
   font-size: 0.95rem;
   margin-top: 0.25rem;
 }
 
-.treinos-modal__close {
+.Training-modal__close {
   border: none;
   background: transparent;
   color: var(--text-secondary);
@@ -106,21 +106,21 @@
   cursor: pointer;
 }
 
-.treinos-modal__form {
+.Training-modal__form {
   display: grid;
   gap: 1rem;
 }
 
-.treinos-modal__field {
+.Training-modal__field {
   display: grid;
   gap: 0.4rem;
   color: var(--text-secondary);
   font-size: 0.9rem;
 }
 
-.treinos-modal__field input,
-.treinos-modal__field select,
-.treinos-modal__field textarea {
+.Training-modal__field input,
+.Training-modal__field select,
+.Training-modal__field textarea {
   width: 100%;
   padding: 0.95rem 1rem;
   border-radius: var(--radius-lg);
@@ -131,77 +131,77 @@
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.treinos-modal__field input:focus,
-.treinos-modal__field select:focus,
-.treinos-modal__field textarea:focus {
+.Training-modal__field input:focus,
+.Training-modal__field select:focus,
+.Training-modal__field textarea:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px rgba(255, 107, 53, 0.12);
 }
 
-.treinos-modal__grid {
+.Training-modal__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
 
-.treinos-modal__field--inline {
+.Training-modal__field--inline {
   align-items: center;
   grid-template-columns: auto 1fr;
   display: flex;
   justify-content: space-between;
 }
 
-.treinos-modal__field--inline span {
+.Training-modal__field--inline span {
   margin: 0;
 }
 
-.treinos-modal__footer {
+.Training-modal__footer {
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
   flex-wrap: wrap;
 }
 
-.treinos-grid {
+.Training-grid {
   display: grid;
   gap: 1.5rem;
   align-items: start;
   /* At most 4 columns, scaling down as needed */
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
 }
 
 @media (max-width: 1399px) {
-  .treinos-grid {
+  .Training-grid {
     grid-template-columns: repeat(3, 1fr);
   }
 }
 
 @media (max-width: 1050px) {
-  .treinos-grid {
+  .Training-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 720px) {
-  .treinos-grid {
+  .Training-grid {
     grid-template-columns: 1fr;
   }
 
-  .treinos-controls {
+  .Training-controls {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .treinos-button,
-  .treinos-input {
+  .Training-button,
+  .Training-input {
     width: 100%;
   }
 
-  .treinos-modal {
+  .Training-modal {
     max-width: 100%;
   }
 
-  .treinos-modal__grid {
+  .Training-modal__grid {
     grid-template-columns: 1fr;
   }
 }

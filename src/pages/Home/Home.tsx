@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { type Email, type Appointment } from '../data/mockData';
-import { initGoogleClient, signInWithGoogle, loadGoogleApiCache, fetchGoogleCalendarEventsForRange } from '../services/googleApi';
-import { useAuth } from '../contexts/AuthContext';
-import { useWorkouts } from '../contexts/WorkoutsContext';
-import WorkoutCard from '../components/WorkoutCard';
-import EmailCard, { EmailStatsBadge } from '../components/EmailCard';
-import Schedule from '../components/Schedule';
-import TodoList, { type Todo } from '../components/TodoList';
+import { type Email, type Appointment } from '../../data/mockData';
+import { initGoogleClient, signInWithGoogle, loadGoogleApiCache, fetchGoogleCalendarEventsForRange } from '../../services/googleApi';
+import { useAuth } from '../../contexts/AuthContext';
+import { useWorkouts } from '../../contexts/WorkoutsContext';
+import WorkoutCard from '../../components/WorkoutCard';
+import EmailCard, { EmailStatsBadge } from '../../components/EmailCard';
+import Schedule from '../../components/Schedule';
+import TodoList, { type Todo } from '../../components/TodoList';
 
 export default function Home() {
   const { googleUser, isSignedIn, setGoogleUser } = useAuth();
@@ -35,7 +35,7 @@ export default function Home() {
     }
   }, []);
 
-  // Sincroniza todos os treinos de hoje no TodoList
+  // Sincroniza todos os Training de hoje no TodoList
   useEffect(() => {
     setTodos(prev => {
       // Remove todos os todos de treino anteriores
@@ -205,7 +205,7 @@ export default function Home() {
 
           <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
-              {todayWorkouts.length > 1 ? 'Treinos de Hoje' : 'Treino em Destaque'}
+              {todayWorkouts.length > 1 ? 'Training de Hoje' : 'Treino em Destaque'}
             </h2>
             {todayWorkouts.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>

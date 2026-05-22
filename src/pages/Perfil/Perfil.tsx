@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { userProfile } from '../data/mockData';
-import { loadGoogleApiCache } from '../services/googleApi';
+import { userProfile } from '../../data/mockData';
+import { loadGoogleApiCache } from '../../services/googleApi';
 
 interface GoogleProfile {
   name: string;
