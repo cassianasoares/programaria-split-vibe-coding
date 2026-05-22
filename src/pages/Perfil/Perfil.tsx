@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { userProfile } from '../../data/mockData';
 import { loadGoogleApiCache } from '../../services/googleApi';
 
 interface GoogleProfile {
@@ -9,7 +8,11 @@ interface GoogleProfile {
 }
 
 export default function Perfil() {
-  const [googleUser, setGoogleUser] = useState<GoogleProfile | null>(null);
+    const [googleUser, setGoogleUser] = useState<GoogleProfile>({
+    name: "",
+    email: "",
+    picture: ""
+  });
 
   useEffect(() => {
     const cache = loadGoogleApiCache();
@@ -18,10 +21,10 @@ export default function Perfil() {
     }
   }, []);
 
-  const currentName = googleUser?.name ?? userProfile.name;
-  const currentEmail = googleUser?.email ?? userProfile.email;
+  const currentName = googleUser.name
+  const currentEmail = googleUser.email
   const currentPicture = googleUser?.picture;
-  const currentRole = googleUser ? 'Usuário Google' : userProfile.role;
+  const currentRole = 'Usuário Google';
 
   return (
     <div className="page-perfil">
@@ -49,12 +52,12 @@ export default function Perfil() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem', borderTop: '1px solid var(--border)', paddingTop: '2rem' }}>
           <div style={{ background: 'var(--surface-base)', padding: '1.5rem', borderRadius: 'var(--radius-lg)' }}>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.5rem' }}>Bio</p>
-            <p>{userProfile.bio}</p>
+            <p>Apaixonada por tecnologia e fitness. Sempre buscando evolução pessoal e profissional.</p>
           </div>
           <div style={{ background: 'var(--surface-base)', padding: '1.5rem', borderRadius: 'var(--radius-lg)' }}>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '0.5rem' }}>Contato</p>
-            <p>Email: {userProfile.email}</p>
-            <p>Telefone: {userProfile.phone}</p>
+            <p>Email: {currentEmail}</p>
+            <p>Localização: Rio de Janeiro - Brasil</p>
           </div>
         </div>
       </div>

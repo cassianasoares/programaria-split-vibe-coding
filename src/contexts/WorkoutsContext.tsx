@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { weeklyWorkouts, type Workout } from '../data/mockData';
+import { type Workout } from '../data/mockData';
 import { loadSheetWorkoutsCache, saveSheetWorkoutsCache } from '../services/googleApi';
 
 interface WorkoutsContextType {
@@ -32,7 +32,7 @@ export function WorkoutsProvider({ children }: { children: ReactNode }) {
   const [workouts, setWorkoutsState] = useState<Workout[]>(() => {
     const cached = loadSheetWorkoutsCache();
     if (cached && Array.isArray(cached.workouts)) return cached.workouts as Workout[];
-    return weeklyWorkouts;
+    return [];
   });
 
   const saveWorkouts = (nextWorkouts: Workout[]) => {

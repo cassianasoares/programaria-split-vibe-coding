@@ -17,6 +17,7 @@ export interface GoogleCacheData {
 
 const CACHE_KEY = 'googleDashboardCache';
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+console.log('Using Google Client ID:', CLIENT_ID);
 const SCOPES = 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email openid https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly';
 const DISCOVERY_DOCS = [
   'https://www.googleapis.com/discovery/v1/apis/gmail/v1/rest',
@@ -152,11 +153,6 @@ const getHeaderValue = (headers: any[], name: string) => {
 };
 
 export async function fetchGoogleEmails(): Promise<{ emails: Email[]; total: number; unread: number }> {
-  const unreadLabel = await window.gapi.client.gmail.users.labels.get({ userId: 'me', id: 'UNREAD' });
-  const inboxLabel = await window.gapi.client.gmail.users.labels.get({ userId: 'me', id: 'INBOX' });
-  const total = inboxLabel.result?.messagesTotal ?? 0;
-  const unread = unreadLabel.result?.messagesUnread ?? 0;
-
   const listResponse = await window.gapi.client.gmail.users.messages.list({
     userId: 'me',
     labelIds: ['INBOX'],
@@ -191,8 +187,8 @@ export async function fetchGoogleEmails(): Promise<{ emails: Email[]; total: num
   });
 
   const emails = await Promise.all(emailPromises);
-  console.log('Total emails fetched:', emails.length, 'Total in inbox:', total, 'Unread:', unread);
-  return { emails, total, unread };
+  console.log('Total emails fetched:', emails.length);
+  return { emails, total: emails.length, unread: emails.filter(e => !e.read).length };
 }
 
 const cacheGoogleApiData = (data: GoogleCacheData) => {
