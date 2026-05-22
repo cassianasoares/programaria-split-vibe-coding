@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import loginImg from '../../assets/login.png';
 import { type Email, type Appointment } from '../../data/mockData';
 import { initGoogleClient, signInWithGoogle, loadGoogleApiCache, fetchGoogleCalendarEventsForRange } from '../../services/googleApi';
 import { useAuth } from '../../contexts/AuthContext';
@@ -25,7 +26,6 @@ export default function Home() {
     return [];
   });
 
-  // Carrega dados do cache ao inicializar
   useEffect(() => {
     initGoogleClient().catch(() => undefined);
     const cache = loadGoogleApiCache();
@@ -35,15 +35,10 @@ export default function Home() {
     }
   }, []);
 
-  // Sincroniza todos os Training de hoje no TodoList
   useEffect(() => {
     setTodos(prev => {
-      // Remove todos os todos de treino anteriores
       const nonWorkoutTodos = prev.filter(t => !t.isWorkout);
-
       if (todayWorkouts.length === 0) return nonWorkoutTodos;
-
-      // Cria um todo para cada treino de hoje, preservando o estado completed se já existia
       const workoutTodos: Todo[] = todayWorkouts.map(w => {
         const existing = prev.find(t => t.id === `t-workout-${w.id}`);
         return {
@@ -53,7 +48,6 @@ export default function Home() {
           isWorkout: true,
         };
       });
-
       return [...workoutTodos, ...nonWorkoutTodos];
     });
   }, [todayWorkouts]);
@@ -63,8 +57,6 @@ export default function Home() {
       prev.map(t => {
         if (t.id !== id) return t;
         const newCompleted = !t.completed;
-
-        // Se é um todo de treino, sincroniza o completed de volta ao contexto
         if (t.isWorkout) {
           const workoutId = id.replace('t-workout-', '');
           const updated = workouts.map(w =>
@@ -72,7 +64,6 @@ export default function Home() {
           );
           saveWorkouts(updated);
         }
-
         return { ...t, completed: newCompleted };
       })
     );
@@ -130,7 +121,6 @@ export default function Home() {
     setTodos(prev => prev.filter(t => t.id !== id));
   };
 
-  // Persiste todos no sessionStorage
   useEffect(() => {
     try {
       window.sessionStorage.setItem('dashboardTodos', JSON.stringify(todos));
@@ -158,35 +148,61 @@ export default function Home() {
 
   if (!isSignedIn) {
     return (
-      <div className="page-home">
-        <header className="page-header">
-          <h1 className="page-title">Olá! 👋</h1>
-          <p className="page-description">Faça login com Google para acessar o dashboard com seus dados reais.</p>
-          <div style={{
-            marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem',
-            padding: '1rem', background: 'var(--surface-elevated)',
-            border: '1px solid var(--border)', borderRadius: '1rem',
-          }}>
-            <div>
-              <strong>Entrar com Google</strong>
-              <p style={{ margin: '0.5rem 0 0', color: 'var(--text-muted)' }}>
-                Entre com sua conta para carregar emails reais do Gmail e eventos reais do Google Calendar desta semana.
-              </p>
-            </div>
-            {googleError && <div style={{ color: '#d9534f', fontSize: '0.95rem' }}>{googleError}</div>}
-            <button
-              onClick={handleGoogleSignIn}
-              disabled={loadingGoogle}
-              style={{
-                border: 'none', borderRadius: '999px', padding: '0.85rem 1.25rem',
-                background: '#4285F4', color: 'white', fontWeight: 700,
-                cursor: 'pointer', alignSelf: 'start',
-              }}
-            >
-              {loadingGoogle ? 'Carregando...' : 'Entrar com Google'}
-            </button>
+      <div style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+        <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '1.5rem',
+          padding: '2.5rem',
+          background: 'var(--surface-elevated)',
+          border: '1px solid var(--border)',
+          borderRadius: '1.5rem',
+          width: '100%',
+          maxWidth: '400px',
+        }}>
+          <img
+            src={loginImg}
+            alt="Login"
+            style={{ width: '100%', maxWidth: '280px', borderRadius: '1rem', objectFit: 'contain' }}
+          />
+
+          <div style={{ textAlign: 'center' }}>
+            <strong style={{ fontSize: '1.1rem', color: 'var(--text-primary)' }}>Entrar com Google</strong>
+            <p style={{ margin: '0.5rem 0 0', color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5 }}>
+              Entre com sua conta para carregar emails reais do Gmail e eventos reais do Google Calendar desta semana.
+            </p>
           </div>
-        </header>
+
+          {googleError && (
+            <div style={{ color: '#d9534f', fontSize: '0.9rem', textAlign: 'center' }}>{googleError}</div>
+          )}
+
+          <button
+            onClick={handleGoogleSignIn}
+            disabled={loadingGoogle}
+            style={{
+              border: 'none',
+              borderRadius: '999px',
+              padding: '0.85rem 2rem',
+              background: '#4285F4',
+              color: 'white',
+              fontWeight: 700,
+              fontSize: '0.95rem',
+              cursor: loadingGoogle ? 'not-allowed' : 'pointer',
+              width: '100%',
+              opacity: loadingGoogle ? 0.7 : 1,
+              transition: 'opacity 0.2s',
+            }}
+          >
+            {loadingGoogle ? 'Carregando...' : 'Entrar com Google'}
+          </button>
+        </div>
       </div>
     );
   }
@@ -222,11 +238,11 @@ export default function Home() {
 
           <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
-              Resumo de Hoje
+              Resumo de Semana
             </h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem' }}>
-              <EmailStatsBadge total={dayTotal} label="emails desta semana" />
-              <EmailStatsBadge total={dayUnread} label="não lidos esta semana" />
+              <EmailStatsBadge total={dayTotal} label="emails no total" />
+              <EmailStatsBadge total={dayUnread} label="emails não lidos" />
             </div>
           </section>
 

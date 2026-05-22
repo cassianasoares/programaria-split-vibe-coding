@@ -31,33 +31,6 @@ export interface Email {
   category: 'work' | 'personal' | 'newsletter' | 'social';
 }
 
-export interface UserProfile {
-  name: string;
-  email: string;
-  avatar: string;
-  role: string;
-  location: string;
-  phone: string;
-  bio: string;
-  joinDate: string;
-  stats: {
-    workoutsThisMonth: number;
-    totalWorkouts: number;
-    avgCalories: number;
-    streak: number;
-  };
-  goals: {
-    label: string;
-    current: number;
-    target: number;
-  }[];
-}
-
-export interface WeeklyEmailStats {
-  day: string;
-  count: number;
-}
-
 export interface Appointment {
   id: string;
   title: string;
@@ -67,29 +40,6 @@ export interface Appointment {
   type: 'meeting' | 'personal' | 'health';
 }
 
-
-// ─── Today's Workout ────────────────────────────────────────────
-export const todayWorkout: Workout = {
-  id: 'w-today',
-  title: 'Treino de Força — Superior',
-  description: 'Foco em peito, ombro e tríceps com carga progressiva',
-  duration: '55 min',
-  calories: 420,
-  type: 'strength',
-  completed: false,
-  date: '2026-05-18',
-  dayOfWeek: 'Segunda-feira',
-  exercises: [
-    { name: 'Supino Reto', sets: 4, reps: 10, weight: '60kg' },
-    { name: 'Supino Inclinado', sets: 3, reps: 12, weight: '50kg' },
-    { name: 'Desenvolvimento Militar', sets: 4, reps: 10, weight: '30kg' },
-    { name: 'Elevação Lateral', sets: 3, reps: 15, weight: '12kg' },
-    { name: 'Tríceps Corda', sets: 3, reps: 15, weight: '25kg' },
-    { name: 'Tríceps Francês', sets: 3, reps: 12, weight: '20kg' },
-  ],
-};
-
-// ─── Weekly Workouts ────────────────────────────────────────────
 export const weeklyWorkouts: Workout[] = [
   {
     id: 'w-1',
@@ -178,9 +128,4 @@ export const weeklyWorkouts: Workout[] = [
       { name: 'Desaquecimento', duration: '10 min' },
     ],
   },
-  todayWorkout,
 ];
-
-
-
-

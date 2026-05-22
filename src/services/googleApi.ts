@@ -17,7 +17,6 @@ export interface GoogleCacheData {
 
 const CACHE_KEY = 'googleDashboardCache';
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
-console.log('Using Google Client ID:', CLIENT_ID);
 const SCOPES = 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email openid https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly';
 const DISCOVERY_DOCS = [
   'https://www.googleapis.com/discovery/v1/apis/gmail/v1/rest',
@@ -187,7 +186,6 @@ export async function fetchGoogleEmails(): Promise<{ emails: Email[]; total: num
   });
 
   const emails = await Promise.all(emailPromises);
-  console.log('Total emails fetched:', emails.length);
   return { emails, total: emails.length, unread: emails.filter(e => !e.read).length };
 }
 

@@ -50,7 +50,6 @@ export default function Training() {
       const id = await pickSpreadsheet();
       setSpreadsheetId(id);
       const ws = await fetchWorkoutsFromSheet(id);
-      console.log('Planilha carregada', ws);
       saveWorkouts(ws);
     } catch (err: any) {
       console.error('Erro ao carregar planilha', err);

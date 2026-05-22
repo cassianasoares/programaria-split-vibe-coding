@@ -6,8 +6,6 @@
   position: relative;
   overflow: hidden;
   transition: all 0.3s ease;
-
-  /* Três zonas: topo fixo | meio cresce | base fixa */
   display: flex;
   flex-direction: column;
 }
@@ -18,7 +16,6 @@
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
 }
 
-/* ─── Highlight Variant ─────────────────────── */
 .workout-card--highlight {
   background: linear-gradient(135deg, var(--surface-elevated), var(--accent-surface));
   border-color: var(--accent-dim);
@@ -40,7 +37,6 @@
 .workout-card--completed {
   opacity: 0.85;
 }
-
 
 .workout-card__top {
   flex-shrink: 0;
@@ -64,6 +60,13 @@
   gap: 0.75rem;
 }
 
+.workout-card__badge__type {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
 .workout-card__badge {
   display: inline-flex;
   align-items: center;
@@ -80,19 +83,11 @@
   animation: pulse-glow 2s ease-in-out infinite;
 }
 
-.workout-card__badge__type {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  margin-bottom: 0.5rem;
-}
-
 @keyframes pulse-glow {
   0%, 100% { box-shadow: 0 0 8px var(--accent-glow); }
   50%       { box-shadow: 0 0 20px var(--accent-glow); }
 }
 
-/* ─── Header ────────────────────────────────── */
 .workout-card__header {
   display: flex;
   align-items: center;
@@ -137,7 +132,6 @@
   font-weight: 600;
 }
 
-/* ─── Status ────────────────────────────────── */
 .workout-card__status {
   display: block;
   font-size: 0.75rem;
@@ -150,7 +144,6 @@
   color: #fdcb6e;
 }
 
-/* ─── Content ───────────────────────────────── */
 .workout-card__title {
   font-size: 1.15rem;
   font-weight: 700;
@@ -170,7 +163,6 @@
   line-height: 1.5;
 }
 
-/* ─── Meta ──────────────────────────────────── */
 .workout-card__meta {
   display: flex;
   gap: 1.25rem;
@@ -189,7 +181,6 @@
   color: var(--accent);
 }
 
-/* ─── Exercises ─────────────────────────────── */
 .workout-card__exercises-toggle {
   display: flex;
   align-items: center;
@@ -259,9 +250,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ─── Day Label ─────────────────────────────── */
 .workout-card__day-label {
-  margin-top: 0.75rem;
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
