@@ -9,9 +9,9 @@ import './index.css';
 
 function App() {
   return (
-    <AuthProvider>
-      <WorkoutsProvider>
-        <Router>
+    <Router>
+      <AuthProvider>
+        <WorkoutsProvider>
           <div className="app-layout">
             <Sidebar />
             <main className="main-content">
@@ -22,9 +22,9 @@ function App() {
               </Routes>
             </main>
           </div>
-        </Router>
-      </WorkoutsProvider>
-    </AuthProvider>
+        </WorkoutsProvider>
+      </AuthProvider>
+    </Router>
   );
 }
 

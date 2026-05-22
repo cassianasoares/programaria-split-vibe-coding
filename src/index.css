@@ -51,7 +51,6 @@ body {
 
 .app-layout {
   display: flex;
-  flex-direction: row-reverse;
   min-height: 100vh;
   width: 100%;
 }
@@ -59,7 +58,7 @@ body {
 .main-content {
   flex: 1;
   min-height: 100vh;
-  margin-left: 72px;
+  margin-left: 220px;
   padding: 2rem;
   width: 100%;
 }
@@ -108,7 +107,8 @@ body {
 
 @media (max-width: 768px) {
   .main-content {
-    margin-left: 72px;
+    margin-left: 0;
+    margin-bottom: 72px;
     padding: 1.5rem;
   }
 }

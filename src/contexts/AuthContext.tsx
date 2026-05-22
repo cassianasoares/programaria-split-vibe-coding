@@ -1,5 +1,6 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
-import { loadGoogleApiCache, clearGoogleApiCache, type GoogleProfile } from '../services/googleApi';
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { loadGoogleApiCache, revokeGoogleToken, type GoogleProfile } from '../services/googleApi';
 
 interface AuthContextType {
   googleUser: GoogleProfile | null;
@@ -17,6 +18,7 @@ const AuthContext = createContext<AuthContextType>({
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [googleUser, setGoogleUser] = useState<GoogleProfile | null>(null);
+  const navigate = useNavigate();
 
   // Carrega do cache ao inicializar
   useEffect(() => {
@@ -26,15 +28,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const logout = () => {
-    try {
-      clearGoogleApiCache();
-    } catch {
-      // ignore
-    }
+  const logout = useCallback(() => {
+    revokeGoogleToken();
     setGoogleUser(null);
-    window.location.reload();
-  };
+    navigate('/');
+  }, [navigate]);
 
   return (
     <AuthContext.Provider

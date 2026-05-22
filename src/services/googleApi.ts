@@ -222,6 +222,34 @@ export const clearGoogleApiCache = () => {
   }
 };
 
+export const revokeGoogleToken = () => {
+  try {
+    // Revoke the token so next sign-in shows the account picker
+    if (accessToken && window.google?.accounts?.oauth2) {
+      window.google.accounts.oauth2.revoke(accessToken, () => {
+        console.log('Google token revoked');
+      });
+    }
+    // Clear the gapi client token
+    if (window.gapi?.client) {
+      window.gapi.client.setToken(null);
+    }
+  } catch (err) {
+    console.warn('Error revoking Google token:', err);
+  }
+
+  // Reset module-level state so the next login starts fresh
+  accessToken = null;
+  initialized = false;
+  tokenClient = null;
+
+  // Clear all caches
+  clearGoogleApiCache();
+  try {
+    window.sessionStorage.removeItem(SHEETS_CACHE_KEY);
+  } catch { /* ignore */ }
+};
+
 const getWeekBounds = () => {
   const now = new Date();
   const date = new Date(now);
@@ -394,6 +422,7 @@ export async function signInWithGoogle() {
 // Ensure an access token is available (tries silent then consent)
 export async function ensureAccessToken() {
   if (accessToken) return;
+
   if (!initialized) await initGoogleClient();
   try {
     await requestGoogleToken('');
