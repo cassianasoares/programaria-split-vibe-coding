@@ -1,5 +1,5 @@
 import { Mail, Clock, Calendar } from 'lucide-react';
-import type { Email } from '../../data/mockData';
+import type { Email } from '../../data/data';
 import './EmailCard.css';
 
 interface EmailCardProps {

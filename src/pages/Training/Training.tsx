@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { type Workout } from '../../data/mockData';
+import { type Workout } from '../../data/data';
 import WorkoutCard from '../../components/WorkoutCard';
 import { fetchWorkoutsFromSheet, pickSpreadsheet } from '../../services/googleApi';
 import { useWorkouts } from '../../contexts/WorkoutsContext';
+import { sanitizeWorkout } from '../../utils/sanitizeWorkout';
 import './Training.css';
 
 export default function Training() {
@@ -11,6 +12,7 @@ export default function Training() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sheetWarnings, setSheetWarnings] = useState<string[]>([]);
   const [editingWorkout, setEditingWorkout] = useState<Workout | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -46,11 +48,25 @@ export default function Training() {
   const loadSheet = async () => {
     setLoading(true);
     setError(null);
+    setSheetWarnings([]);
     try {
       const id = await pickSpreadsheet();
       setSpreadsheetId(id);
-      const ws = await fetchWorkoutsFromSheet(id);
-      saveWorkouts(ws);
+      const raw = await fetchWorkoutsFromSheet(id);
+      const rows = raw as Record<string, unknown>[];
+      const sanitized: Workout[] = [];
+      const warnings: string[] = [];
+      rows.forEach((row, i) => {
+        const result = sanitizeWorkout(row, i);
+        sanitized.push(result.workout);
+        warnings.push(...result.warnings);
+      });
+      if (sanitized.length === 0) {
+        setError('Nenhum treino válido encontrado na planilha.');
+      } else {
+        saveWorkouts(sanitized);
+      }
+      if (warnings.length > 0) setSheetWarnings(warnings);
     } catch (err: any) {
       console.error('Erro ao carregar planilha', err);
       if (err.message !== 'Seleção cancelada') {
@@ -124,6 +140,17 @@ export default function Training() {
         </button>
       </div>
       {error && <div className="Training-error">{error}</div>}
+
+      {sheetWarnings.length > 0 && (
+        <div className="Training-warnings">
+          <strong>Atenção — {sheetWarnings.length} aviso(s) encontrado(s):</strong>
+          <ul>
+            {sheetWarnings.map((w, i) => (
+              <li key={i}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {modalOpen && editingWorkout && (
         <div className="Training-modal-backdrop" onClick={closeModal}>

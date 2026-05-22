@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import loginImg from '../../assets/login.png';
-import { type Email, type Appointment } from '../../data/mockData';
+import { type Email, type Appointment } from '../../data/data';
 import { initGoogleClient, signInWithGoogle, loadGoogleApiCache, fetchGoogleCalendarEventsForRange } from '../../services/googleApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { useWorkouts } from '../../contexts/WorkoutsContext';
@@ -212,7 +212,7 @@ export default function Home() {
       <header className="page-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
         <div>
           <h1 className="page-title">Bom dia, {googleUser?.name ?? 'Kacia'}! 👋</h1>
-          <p className="page-description">Seu dashboard está conectado ao Google.</p>
+          <p className="page-description">"Vocês não sabem o prazer que é estar de volta!"</p>
         </div>
       </header>
 

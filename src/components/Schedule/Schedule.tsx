@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Clock, Video, Coffee, Activity, ChevronLeft, ChevronRight } from 'lucide-react';
-import type { Appointment } from '../../data/mockData';
+import type { Appointment } from '../../data/data';
 import './Schedule.css';
 
 interface ScheduleProps {

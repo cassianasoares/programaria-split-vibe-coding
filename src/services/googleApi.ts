@@ -1,4 +1,4 @@
-import type { Appointment, Email } from '../data/mockData';
+import type { Appointment, Email } from '../data/data';
 
 export interface GoogleProfile {
   name: string;

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Clock, Flame, Dumbbell, Zap, Wind, Heart, ChevronDown, ChevronUp, Trash2, Edit3 } from 'lucide-react';
-import type { Workout } from '../../data/mockData';
+import type { Workout } from '../../data/data';
 import './WorkoutCard.css';
 
 interface WorkoutCardProps {

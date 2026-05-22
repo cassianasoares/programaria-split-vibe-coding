@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
-import { type Workout } from '../data/mockData';
+import { type Workout } from '../data/data';
 import { loadSheetWorkoutsCache, saveSheetWorkoutsCache } from '../services/googleApi';
 
 interface WorkoutsContextType {
