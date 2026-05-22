@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { type Workout } from '../data/mockData';
 import WorkoutCard from '../components/WorkoutCard';
-import { fetchWorkoutsFromSheet, appendWorkoutToSheet, deleteWorkoutInSheet } from '../services/googleApi';
+import { fetchWorkoutsFromSheet, pickSpreadsheet } from '../services/googleApi';
 import { useWorkouts } from '../contexts/WorkoutsContext';
 import './Treinos.css';
 
@@ -47,15 +47,21 @@ export default function Treinos() {
     setLoading(true);
     setError(null);
     try {
-      const ws = await fetchWorkoutsFromSheet(spreadsheetId);
+      const id = await pickSpreadsheet();
+      setSpreadsheetId(id);
+      const ws = await fetchWorkoutsFromSheet(id);
+      console.log('Planilha carregada', ws);
       saveWorkouts(ws);
     } catch (err: any) {
       console.error('Erro ao carregar planilha', err);
-      setError('Não foi possível carregar a planilha. Verifique permissões e ID.');
+      if (err.message !== 'Seleção cancelada') {
+        setError('Não foi possível carregar a planilha. Verifique permissões e ID.');
+      }
     } finally {
       setLoading(false);
     }
   };
+
 
   const handleSubmitWorkout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -82,21 +88,6 @@ export default function Treinos() {
       saveWorkouts(workouts.map(w => (w.id === formattedWorkout.id ? formattedWorkout : w)));
     } else {
       saveWorkouts([formattedWorkout, ...workouts]);
-      try {
-        await appendWorkoutToSheet(spreadsheetId, 'Sheet1', [
-          formattedWorkout.id,
-          formattedWorkout.title,
-          formattedWorkout.description,
-          formattedWorkout.date,
-          formattedWorkout.type,
-          formattedWorkout.duration,
-          formattedWorkout.calories ?? '',
-          formattedWorkout.completed ? 'true' : 'false',
-          formattedWorkout.exercises?.map(ex => ex.name).join('; ') || '',
-        ]);
-      } catch (err) {
-        // fallback: keep local cache only
-      }
     }
 
     setModalOpen(false);
@@ -115,12 +106,7 @@ export default function Treinos() {
 
   const handleDelete = async (id: string) => {
     if (!window.confirm('Remover este treino?')) return;
-    try {
-      await deleteWorkoutInSheet(spreadsheetId, 'id', id);
-      saveWorkouts(workouts.filter(w => String(w.id) !== String(id)));
-    } catch (err) {
-      saveWorkouts(workouts.filter(w => String(w.id) !== String(id)));
-    }
+    saveWorkouts(workouts.filter(w => String(w.id) !== String(id)));
   };
 
   return (
@@ -131,12 +117,6 @@ export default function Treinos() {
       </header>
 
       <div className="treinos-controls">
-        <input
-          className="treinos-input"
-          value={spreadsheetId}
-          onChange={e => setSpreadsheetId(e.target.value)}
-          placeholder="ID da planilha ou URL"
-        />
         <button className="treinos-button" onClick={loadSheet} disabled={loading}>
           {loading ? 'Carregando...' : 'Carregar Planilha'}
         </button>
@@ -236,9 +216,9 @@ export default function Treinos() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: '1.5rem', alignItems: 'start' }}>
+      <div className="treinos-grid">
         {workouts.map(workout => (
-          <WorkoutCard key={workout.id} workout={workout} variant="highlight" onDelete={handleDelete} onEdit={openEditModal} />
+          <WorkoutCard key={workout.id} workout={workout} variant={workout.exercises?.length ? "highlight" : "default"} onDelete={handleDelete} onEdit={openEditModal} />
         ))}
       </div>
     </div>

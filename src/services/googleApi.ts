@@ -17,7 +17,7 @@ export interface GoogleCacheData {
 
 const CACHE_KEY = 'googleDashboardCache';
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
-const SCOPES = 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email openid https://www.googleapis.com/auth/spreadsheets';
+const SCOPES = 'https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email openid https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.readonly';
 const DISCOVERY_DOCS = [
   'https://www.googleapis.com/discovery/v1/apis/gmail/v1/rest',
   'https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest',
@@ -562,4 +562,34 @@ export async function deleteWorkoutInSheet(spreadsheetId: string, idColumnName: 
     saveSheetWorkoutsCache({ ...cached, workouts: updated, cachedAt: new Date().toISOString() });
   }
   return true;
+}
+
+export async function pickSpreadsheet(): Promise<string> {
+  await ensureAccessToken();
+
+  await new Promise<void>((resolve, reject) => {
+    window.gapi.load('picker', { callback: resolve, onerror: reject });
+  });
+
+  return new Promise((resolve, reject) => {
+    if (!window.google || !window.google.picker) {
+      reject(new Error('Google Picker não carregado'));
+      return;
+    }
+
+    const view = new window.google.picker.DocsView(window.google.picker.ViewId.SPREADSHEETS);
+    const picker = new window.google.picker.PickerBuilder()
+      .addView(view)
+      .setOAuthToken(accessToken!)
+      .setAppId(CLIENT_ID.split('-')[0])
+      .setCallback((data: any) => {
+        if (data.action === window.google.picker.Action.PICKED) {
+          resolve(data.docs[0].id);
+        } else if (data.action === window.google.picker.Action.CANCEL) {
+          reject(new Error('Seleção cancelada'));
+        }
+      })
+      .build();
+    picker.setVisible(true);
+  });
 }

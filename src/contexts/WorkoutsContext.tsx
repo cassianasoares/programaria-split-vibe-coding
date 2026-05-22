@@ -1,11 +1,11 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useState, type ReactNode } from 'react';
 import { weeklyWorkouts, type Workout } from '../data/mockData';
 import { loadSheetWorkoutsCache, saveSheetWorkoutsCache } from '../services/googleApi';
 
 interface WorkoutsContextType {
   workouts: Workout[];
   setWorkouts: (workouts: Workout[]) => void;
-  todayWorkout: Workout | null;
+  todayWorkouts: Workout[];
   spreadsheetId: string;
   setSpreadsheetId: (id: string) => void;
   saveWorkouts: (nextWorkouts: Workout[]) => void;
@@ -14,7 +14,7 @@ interface WorkoutsContextType {
 const WorkoutsContext = createContext<WorkoutsContextType>({
   workouts: [],
   setWorkouts: () => {},
-  todayWorkout: null,
+  todayWorkouts: [],
   spreadsheetId: '',
   setSpreadsheetId: () => {},
   saveWorkouts: () => {},
@@ -22,9 +22,9 @@ const WorkoutsContext = createContext<WorkoutsContextType>({
 
 const DEFAULT_SPREADSHEET_ID = '1JKEWdaBsYtKiv6bVdPCNa5TbXm69N_WSi9E9nZAtxW0';
 
-const getTodayWorkout = (workouts: Workout[]): Workout | null => {
+const getTodayWorkouts = (workouts: Workout[]): Workout[] => {
   const today = new Date().toISOString().slice(0, 10);
-  return workouts.find(w => w.date === today) ?? null;
+  return workouts.filter(w => w.date === today);
 };
 
 export function WorkoutsProvider({ children }: { children: ReactNode }) {
@@ -40,14 +40,14 @@ export function WorkoutsProvider({ children }: { children: ReactNode }) {
     saveSheetWorkoutsCache({ spreadsheetId, workouts: nextWorkouts, cachedAt: new Date().toISOString() });
   };
 
-  const todayWorkout = getTodayWorkout(workouts);
+  const todayWorkouts = getTodayWorkouts(workouts);
 
   return (
     <WorkoutsContext.Provider
       value={{
         workouts,
         setWorkouts: setWorkoutsState,
-        todayWorkout,
+        todayWorkouts,
         spreadsheetId,
         setSpreadsheetId,
         saveWorkouts,

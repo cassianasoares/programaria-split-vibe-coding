@@ -162,7 +162,31 @@
   flex-wrap: wrap;
 }
 
+.treinos-grid {
+  display: grid;
+  gap: 1.5rem;
+  align-items: start;
+  /* At most 4 columns, scaling down as needed */
+  grid-template-columns: repeat(4, 1fr);
+}
+
+@media (max-width: 1399px) {
+  .treinos-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 1050px) {
+  .treinos-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 @media (max-width: 720px) {
+  .treinos-grid {
+    grid-template-columns: 1fr;
+  }
+
   .treinos-controls {
     flex-direction: column;
     align-items: stretch;
@@ -179,14 +203,5 @@
 
   .treinos-modal__grid {
     grid-template-columns: 1fr;
-  }
-  .treinos-controls {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .treinos-button,
-  .treinos-input {
-    width: 100%;
   }
 }

@@ -10,7 +10,7 @@ import TodoList, { type Todo } from '../components/TodoList';
 
 export default function Home() {
   const { googleUser, isSignedIn, setGoogleUser } = useAuth();
-  const { todayWorkout, workouts, saveWorkouts } = useWorkouts();
+  const { todayWorkouts, workouts, saveWorkouts } = useWorkouts();
 
   const [loadingGoogle, setLoadingGoogle] = useState(false);
   const [googleError, setGoogleError] = useState<string | null>(null);
@@ -21,9 +21,7 @@ export default function Home() {
     try {
       const raw = window.sessionStorage.getItem('dashboardTodos');
       if (raw) return JSON.parse(raw) as Todo[];
-    } catch (err) {
-      // ignore
-    }
+    } catch { /* ignore */ }
     return [];
   });
 
@@ -37,41 +35,28 @@ export default function Home() {
     }
   }, []);
 
-  // Sincroniza o todo do treino do dia com o contexto global
+  // Sincroniza todos os treinos de hoje no TodoList
   useEffect(() => {
-    if (!todayWorkout) {
-      // Remove todo de treino se não há treino hoje
-      setTodos(prev => prev.filter(t => !t.isWorkout));
-      return;
-    }
-
-    const workoutTodoId = `t-workout-${todayWorkout.id}`;
-
     setTodos(prev => {
-      const existingIndex = prev.findIndex(t => t.isWorkout);
+      // Remove todos os todos de treino anteriores
+      const nonWorkoutTodos = prev.filter(t => !t.isWorkout);
 
-      if (existingIndex !== -1) {
-        // Atualiza o todo existente com os dados mais recentes do treino
-        const updated = [...prev];
-        updated[existingIndex] = {
-          ...updated[existingIndex],
-          id: workoutTodoId,
-          text: `Treino: ${todayWorkout.title}`,
-          completed: todayWorkout.completed,
+      if (todayWorkouts.length === 0) return nonWorkoutTodos;
+
+      // Cria um todo para cada treino de hoje, preservando o estado completed se já existia
+      const workoutTodos: Todo[] = todayWorkouts.map(w => {
+        const existing = prev.find(t => t.id === `t-workout-${w.id}`);
+        return {
+          id: `t-workout-${w.id}`,
+          text: `Treino: ${w.title}`,
+          completed: existing ? existing.completed : w.completed,
+          isWorkout: true,
         };
-        return updated;
-      }
+      });
 
-      // Insere no topo se ainda não existe
-      const newTodo: Todo = {
-        id: workoutTodoId,
-        text: `Treino: ${todayWorkout.title}`,
-        completed: todayWorkout.completed,
-        isWorkout: true,
-      };
-      return [newTodo, ...prev];
+      return [...workoutTodos, ...nonWorkoutTodos];
     });
-  }, [todayWorkout]);
+  }, [todayWorkouts]);
 
   const handleToggleTodo = (id: string) => {
     setTodos(prev =>
@@ -79,10 +64,11 @@ export default function Home() {
         if (t.id !== id) return t;
         const newCompleted = !t.completed;
 
-        // Sincroniza o estado de conclusão de volta para o contexto global
-        if (t.isWorkout && todayWorkout) {
+        // Se é um todo de treino, sincroniza o completed de volta ao contexto
+        if (t.isWorkout) {
+          const workoutId = id.replace('t-workout-', '');
           const updated = workouts.map(w =>
-            w.id === todayWorkout.id ? { ...w, completed: newCompleted } : w
+            w.id === workoutId ? { ...w, completed: newCompleted } : w
           );
           saveWorkouts(updated);
         }
@@ -148,30 +134,23 @@ export default function Home() {
   useEffect(() => {
     try {
       window.sessionStorage.setItem('dashboardTodos', JSON.stringify(todos));
-    } catch (err) {
-      // ignore
-    }
+    } catch { /* ignore */ }
   }, [todos]);
 
   const handleMonthChange = async (year: number, month: number) => {
     try {
-      const start = new Date(year, month, 1);
-      const end = new Date(year, month + 1, 0);
-      const startIso = new Date(start.getFullYear(), start.getMonth(), 1).toISOString();
-      const endIso = new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59, 999).toISOString();
-
+      const startIso = new Date(year, month, 1).toISOString();
+      const endIso = new Date(year, month + 1, 0, 23, 59, 59, 999).toISOString();
       const events = await fetchGoogleCalendarEventsForRange(startIso, endIso);
       setGoogleAppointments(events);
-
       try {
         const existing = loadGoogleApiCache();
         if (existing) {
-          const updated = { ...existing, appointments: events, cachedAt: new Date().toISOString() };
-          window.sessionStorage.setItem('googleDashboardCache', JSON.stringify(updated));
+          window.sessionStorage.setItem('googleDashboardCache', JSON.stringify({
+            ...existing, appointments: events, cachedAt: new Date().toISOString(),
+          }));
         }
-      } catch (err) {
-        // ignore
-      }
+      } catch { /* ignore */ }
     } catch (err) {
       console.error('Falha ao carregar eventos do mês:', err);
     }
@@ -183,39 +162,25 @@ export default function Home() {
         <header className="page-header">
           <h1 className="page-title">Olá! 👋</h1>
           <p className="page-description">Faça login com Google para acessar o dashboard com seus dados reais.</p>
-          <div
-            style={{
-              marginTop: '1rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1rem',
-              padding: '1rem',
-              background: 'var(--surface-elevated)',
-              border: '1px solid var(--border)',
-              borderRadius: '1rem',
-            }}
-          >
+          <div style={{
+            marginTop: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem',
+            padding: '1rem', background: 'var(--surface-elevated)',
+            border: '1px solid var(--border)', borderRadius: '1rem',
+          }}>
             <div>
               <strong>Entrar com Google</strong>
               <p style={{ margin: '0.5rem 0 0', color: 'var(--text-muted)' }}>
                 Entre com sua conta para carregar emails reais do Gmail e eventos reais do Google Calendar desta semana.
               </p>
             </div>
-            {googleError && (
-              <div style={{ color: '#d9534f', fontSize: '0.95rem' }}>{googleError}</div>
-            )}
+            {googleError && <div style={{ color: '#d9534f', fontSize: '0.95rem' }}>{googleError}</div>}
             <button
               onClick={handleGoogleSignIn}
               disabled={loadingGoogle}
               style={{
-                border: 'none',
-                borderRadius: '999px',
-                padding: '0.85rem 1.25rem',
-                background: '#4285F4',
-                color: 'white',
-                fontWeight: 700,
-                cursor: 'pointer',
-                alignSelf: 'start',
+                border: 'none', borderRadius: '999px', padding: '0.85rem 1.25rem',
+                background: '#4285F4', color: 'white', fontWeight: 700,
+                cursor: 'pointer', alignSelf: 'start',
               }}
             >
               {loadingGoogle ? 'Carregando...' : 'Entrar com Google'}
@@ -228,10 +193,7 @@ export default function Home() {
 
   return (
     <div className="page-home">
-      <header
-        className="page-header"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}
-      >
+      <header className="page-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
         <div>
           <h1 className="page-title">Bom dia, {googleUser?.name ?? 'Kacia'}! 👋</h1>
           <p className="page-description">Seu dashboard está conectado ao Google.</p>
@@ -240,12 +202,17 @@ export default function Home() {
 
       <div className="home-grid">
         <div className="scrollable-col">
+
           <section style={{ marginBottom: '2.5rem' }}>
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem', color: 'var(--text-secondary)' }}>
-              Treino em Destaque
+              {todayWorkouts.length > 1 ? 'Treinos de Hoje' : 'Treino em Destaque'}
             </h2>
-            {todayWorkout && todayWorkout.exercises && todayWorkout.exercises.length > 0 ? (
-              <WorkoutCard workout={todayWorkout} variant="default" />
+            {todayWorkouts.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                {todayWorkouts.map(w => (
+                  <WorkoutCard key={w.id} workout={w} variant="default" />
+                ))}
+              </div>
             ) : (
               <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
                 Nenhum treino agendado para hoje.
@@ -269,14 +236,8 @@ export default function Home() {
             </h2>
             <div
               style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '1rem',
-                ...(emails.length > 10 && {
-                  maxHeight: '700px',
-                  overflowY: 'auto',
-                  paddingRight: '0.5rem',
-                }),
+                display: 'flex', flexDirection: 'column', gap: '1rem',
+                ...(emails.length > 10 && { maxHeight: '700px', overflowY: 'auto', paddingRight: '0.5rem' }),
               }}
               className={emails.length > 10 ? 'emails-scroll' : ''}
             >
